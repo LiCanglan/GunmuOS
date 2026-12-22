@@ -2,7 +2,7 @@
 
 ## 固件
 
-请把完整请将 [GN2 完整源码包](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) 解压到 Linux 文件系统，安装 CMake、Ninja、Python 3、gcc-arm-none-eabi、newlib 和原工程使用的 Python 工具依赖。以下命令均从解压根目录开始。仓库中的 LX7/desktop、LX7/driver 和 LX7/cast 分别对应压缩包根目录下的 desktop、driver 和 cast。运行下列任一命令，屏幕可选 HSD、WANG 或 BOE。每条命令同时编译板载和 TF 目标。两个脚本共用 gm-net，请依次运行。
+请将 [GN2 完整源码包](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) 解压到 Linux 文件系统，安装 CMake、Ninja、Python 3、gcc-arm-none-eabi、newlib 和原工程使用的 Python 工具依赖。以下命令均从解压根目录开始。仓库中的 LX7/desktop、LX7/driver 和 LX7/cast 分别对应压缩包根目录下的 desktop、driver 和 cast。运行下列任一命令，屏幕可选 HSD、WANG 或 BOE。每条命令同时编译板载和 TF 目标。两个脚本共用 gm-net，请依次运行。
 
 ```sh
 bash build-lx7.sh HSD
@@ -37,7 +37,13 @@ go test -c -tags p9 -o test-p9.exe .
 - LX7P HSD 64 MiB 已通过机内 OTA 和 USB 副屏投屏真机联调。先备份，再在对应屏幕的 TF 卡上试用。
 
 
+## 应用开发
+
+[SDK 1.1](SDK/README.md) 可独立构建 GMA 应用。
+
 ## Gunmu Net
+
+原 GN2 完整源码包内的 driver 为历史版本。编译 1.3 时请改用仓库 LX7/driver 或[滚木网络独立源码包](Network/README.md)内的 Net 目录。
 
 在 driver 目录下沿用 GOOS=windows、GOARCH=amd64 和 CGO_ENABLED=0，执行以下命令。测试程序在 Windows x64 上运行，无需安装。
 
@@ -46,7 +52,7 @@ go build -trimpath -ldflags="-s -w -H=windowsgui" -o GunmuNet-Setup.exe .
 go test -c -o test-net.exe .
 ```
 
-安装器显式确认后为当前用户安装托盘应用并写入登录启动项。底层使用系统 WinUSB。再次运行安装器可更新或卸载。发起投屏时需在本机确认，打印机由板端提供配置，只转发指定端口的原始连接。不包含虚拟屏、打印机登录管理和 RTSPS 转换。手机 APK 仍仅支持哔哩哔哩。
+安装器显式确认后为当前用户安装托盘应用并写入登录启动项。底层使用系统 WinUSB。再次运行安装器可更新或卸载。发起投屏时需在本机确认，打印机由板端提供配置，只转发指定端口的原始连接。1.3 支持按需启用虚拟屏，不含打印机登录管理和 RTSPS 转换。手机 APK 仍仅支持哔哩哔哩。
 
 在源码根目录运行 python3 verify_transport.py 可在 Linux 上以地址和未定义行为检测器验证板端传输逻辑。verify_gn2.py 需指向编译好的 ELF。新固件通过 EPM DevInfo 的 -GN2 标记识别，保留原有 EPU/TF 版本标记以维持兼容。板端 gmnet.inc 和桌面 driver/plugins.go 复用 EPM 78/79。GN2 使用五个小端 32 位字，依次为魔数、会话号、功能编号、通道代号、剩余空间。电脑应答末字为等待、已连接或关闭，取值 0、1、2。GN1 仅供原有滚木哔哩哔哩。桌面商店打开设备时持有命名事件 GunmuFlashIO2，空闲的网络程序检测后释放接口。
 

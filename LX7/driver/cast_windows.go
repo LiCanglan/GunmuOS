@@ -19,6 +19,7 @@ import (
 )
 
 var (
+	flushCapture             = modGdi32.NewProc("GdiFlush")
 	procGetDC                = modUser32.NewProc("GetDC")
 	procReleaseDC            = modUser32.NewProc("ReleaseDC")
 	procGetWindowRect        = modUser32.NewProc("GetWindowRect")
@@ -44,6 +45,7 @@ type monitorInfoWin struct {
 	Monitor rect
 	Work    rect
 	Flags   uint32
+	Device  [32]uint16
 }
 
 type cursorInfoWin struct {
@@ -92,6 +94,9 @@ type bitmapInfo struct {
 }
 
 type CastSource struct {
+	Virtual   bool
+	Monitor   uintptr
+	Device    string
 	Label     string
 	Hwnd      uintptr // 0 = monitor rect
 	IsMonitor bool
@@ -123,6 +128,7 @@ func ListCastSources() []CastSource {
 			monitors = append(monitors, CastSource{
 				Label:     fmt.Sprintf("显示器 %d (%dx%d)%s", monIdx, w, h, tag),
 				IsMonitor: true,
+				Monitor:   hMon, Device: syscall.UTF16ToString(mi.Device[:]), Virtual: adapter(syscall.UTF16ToString(mi.Device[:])),
 				IsPrimary: isPri,
 				Is1to1:    is1to1,
 				MonRect:   mi.Monitor,
@@ -209,6 +215,7 @@ func FindFFmpeg() string {
 }
 
 type CastConfig struct {
+	Width, Height int
 	Landscape     bool // false=360x640, true=640x360
 	TargetFPS     int  // 30 or 60
 	UseH264       bool // true=Windows MF H.264, false=built-in zero-dep RLE565 tile
@@ -231,6 +238,7 @@ func BitrateForPreset(preset int) int {
 }
 
 type CastService struct {
+	checked time.Time
 	mu      sync.Mutex
 	running bool
 	stopCh  chan struct{}
@@ -562,18 +570,35 @@ func (c *CastService) Start(conn net.Conn, onUpdate func(), onLog func(string)) 
 		c.mu.Unlock()
 		runtime.LockOSThread()
 		defer runtime.UnlockOSThread()
+		timer := syscall.NewLazyDLL("winmm.dll")
+		if result, _, _ := timer.NewProc("timeBeginPeriod").Call(1); result == 0 {
+			defer timer.NewProc("timeEndPeriod").Call(1)
+		}
 		if cfg.UseH264 {
-			// Publish an independent RGB565 keyframe before warming up the encoder.
 			c.runTileLoop(conn, stopCh, onUpdate, onLog, true)
-			select {
-			case <-stopCh:
-				return
-			default:
+			for {
+				select {
+				case <-stopCh:
+					return
+				default:
+				}
+				rev := refreshEncoder.Load()
+				pref := readPrefs()
+				c.mu.Lock()
+				c.cfg.BitrateK = pref.Kbps
+				c.cfg.TargetFPS = pref.FPS
+				c.lastDecode = time.Time{}
+				c.mu.Unlock()
+				err := c.runMFH264Loop(conn, stopCh, onUpdate, onLog, rev)
+				if err == nil {
+					return
+				}
+				if err == errAdjust {
+					continue
+				}
+				setStatus("正在投屏 · RGB565 兼容模式")
+				break
 			}
-			if err := c.runMFH264Loop(conn, stopCh, onUpdate, onLog); err == nil {
-				return
-			}
-			setStatus("正在投屏 · RGB565 兼容模式")
 		}
 		c.runTileLoop(conn, stopCh, onUpdate, onLog, false)
 	}()
@@ -640,7 +665,7 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 	cur := make([]uint16, 360*640)
 	prev := make([]uint16, 360*640)
 	tileBuf := make([]uint16, 60*64)
-	payload := make([]byte, 0, 128*1024)
+	payload := make([]byte, CastHdrSize, 462000)
 	havePrev := false
 	var seq uint16
 
@@ -651,9 +676,19 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 	if fpsTarget < 10 {
 		fpsTarget = 25
 	}
-	frameDur := time.Second / time.Duration(fpsTarget)
+	rev := refreshEncoder.Load()
+	pref := readPrefs()
+	frameDur := time.Second / time.Duration(pref.FPS)
+	nextFrame := time.Now()
+	wireTime := nextFrame
 
 	for {
+		if newRev := refreshEncoder.Load(); newRev != rev {
+			rev = newRev
+			pref = readPrefs()
+			frameDur = time.Second / time.Duration(pref.FPS)
+			wireTime = time.Now()
+		}
 		t0 := time.Now()
 		select {
 		case <-stopCh:
@@ -670,36 +705,51 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 		rot := c.tileRotation
 		c.mu.Unlock()
 
+		if !c.validSource(src) {
+			setStatus("显示布局已变化，请重新打开副屏")
+			return
+		}
 		capObj.Grab(src, showCur)
+		flushCapture.Call()
 		bgraToRGB565Portrait(capObj.bits, capW, capH, landscape, cur)
 		if rot != 0 {
 			rotateTile(cur, rot)
 		}
 
-		payload = payload[:0]
+		payload = payload[:CastHdrSize]
 		const tw, th = 60, 64
 		changedTiles := 0
 		for ty := 0; ty < 640; ty += th {
 			for tx := 0; tx < 360; tx += tw {
-				dirty := !havePrev
-				for row := 0; row < th; row++ {
-					srcOff := (ty+row)*360 + tx
-					dstOff := row * tw
-					for col := 0; col < tw; col++ {
-						px := cur[srcOff+col]
-						tileBuf[dstOff+col] = px
-						if !dirty && px != prev[srcOff+col] {
-							dirty = true
+				left, top, right, bottom := 0, 0, tw, th
+				if havePrev {
+					left, top, right, bottom = tw, th, 0, 0
+					for row := 0; row < th; row++ {
+						base := (ty+row)*360 + tx
+						for x := 0; x < tw; x++ {
+							if cur[base+x] != prev[base+x] {
+								left = min(left, x)
+								right = max(right, x+1)
+								top = min(top, row)
+								bottom = row + 1
+							}
 						}
 					}
+					if bottom == 0 {
+						continue
+					}
 				}
-				if dirty {
-					changedTiles++
-					payload = AppendTileRecord(payload, uint16(tx), uint16(ty), tw, th, tileBuf)
+				width, height := right-left, bottom-top
+				for y := 0; y < height; y++ {
+					off := (ty+top+y)*360 + tx + left
+					copy(tileBuf[y*width:(y+1)*width], cur[off:off+width])
 				}
+				changedTiles++
+				payload = AppendTileRecord(payload, uint16(tx+left), uint16(ty+top), uint16(width), uint16(height), tileBuf[:width*height])
 			}
 		}
-		copy(prev, cur)
+		keyframe := !havePrev
+		cur, prev = prev, cur
 		havePrev = true
 
 		if changedTiles == 0 {
@@ -713,21 +763,25 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 			seq++
 		} else {
 			flags := uint8(0)
-			if changedTiles == 60 {
+			if keyframe {
 				flags |= CastFlagKeyframe
 			}
 			if landscape {
 				flags |= CastFlagLandscape
 			}
-			hdr := EncodeCastHeader(CastFmtRGB565Tile, flags, 360, 640, seq, uint32(len(payload)))
+			hdr := EncodeCastHeader(CastFmtRGB565Tile, flags, 360, 640, seq, uint32(len(payload)-CastHdrSize))
 			seq++
-			if _, err := conn.Write(hdr[:]); err != nil {
-				return
-			}
+			copy(payload, hdr[:])
 			if _, err := conn.Write(payload); err != nil {
 				return
 			}
-			statBytes += uint64(CastHdrSize + len(payload))
+			statBytes += uint64(len(payload))
+			if !keyframe {
+				if wireTime.Before(t0) {
+					wireTime = t0
+				}
+				wireTime = wireTime.Add(time.Duration(len(payload)) * 8 * time.Millisecond / time.Duration(pref.Kbps))
+			}
 		}
 
 		if firstOnly {
@@ -751,29 +805,44 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 			}
 		}
 
-		if elapsed := time.Since(t0); elapsed < frameDur {
-			time.Sleep(frameDur - elapsed)
+		nextFrame = nextFrame.Add(frameDur)
+		if nextFrame.Before(t0) {
+			nextFrame = t0.Add(frameDur)
 		}
+		if end := wireTime.Add(-50 * time.Millisecond); nextFrame.Before(end) {
+			nextFrame = end
+		}
+		if nextFrame.After(time.Now().Add(120 * time.Millisecond)) {
+			nextFrame = time.Now().Add(120 * time.Millisecond)
+			wireTime = nextFrame
+		}
+		if delay := time.Until(nextFrame); delay > 0 {
+			select {
+			case <-stopCh:
+				return
+			case <-time.After(delay):
+			}
+		}
+
 	}
 }
 
 // Built-in Zero-Dependency Windows Media Foundation H.264 60FPS encoder loop!
-func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdate func(), onLog func(string)) error {
+var errAdjust = fmt.Errorf("adjust")
+
+func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdate func(), onLog func(string), rev uint64) error {
 	c.mu.Lock()
 	landscape := c.cfg.Landscape
 	fpsTarget := c.cfg.TargetFPS
-	bitrateK := BitrateForPreset(c.cfg.QualityPreset)
+	bitrateK := c.cfg.BitrateK
+	capW, capH := c.cfg.Width, c.cfg.Height
 	c.cfg.BitrateK = bitrateK
 	c.mu.Unlock()
 
-	capW, capH := 360, 640
-	if landscape {
-		capW, capH = 640, 360
-	}
 	if fpsTarget < 15 {
 		fpsTarget = 60
 	}
-	if bitrateK < 800 {
+	if bitrateK < 500 {
 		bitrateK = 2400
 	}
 
@@ -802,6 +871,7 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 
 	frameDur := time.Second / time.Duration(fpsTarget)
 	var seq uint16
+	var packet []byte
 	var statFrames uint32
 	var statBytes uint64
 	statT0 := time.Now()
@@ -824,13 +894,21 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 		last := c.lastDecode
 		c.mu.Unlock()
 
+		if rev != refreshEncoder.Load() {
+			return errAdjust
+		}
 		if last.IsZero() {
 			last = started
 		}
 		if time.Since(last) > 1500*time.Millisecond {
 			return fmt.Errorf("未收到硬解显示确认")
 		}
+		if !c.validSource(src) {
+			setStatus("显示布局已变化，请重新打开副屏")
+			return nil
+		}
 		capObj.Grab(src, showCur)
+		flushCapture.Call()
 		au, err := enc.EncodeBGRA(capObj.bits)
 		if err != nil {
 			return err
@@ -842,10 +920,9 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 			}
 			hdr := EncodeCastHeader(CastFmtH264, flags, uint16(capW), uint16(capH), seq, uint32(len(au)))
 			seq++
-			if _, err := conn.Write(hdr[:]); err != nil {
-				return nil // peer closed cleanly
-			}
-			if _, err := conn.Write(au); err != nil {
+			packet = append(packet[:0], hdr[:]...)
+			packet = append(packet, au...)
+			if _, err := conn.Write(packet); err != nil {
 				return nil
 			}
 			statFrames++
@@ -1065,6 +1142,7 @@ func (c *CastService) runH264Loop(conn net.Conn, ffmpegPath string, stopCh chan 
 		c.mu.Unlock()
 
 		capObj.Grab(src, showCur)
+		flushCapture.Call()
 		if _, err := stdin.Write(capObj.bits); err != nil {
 			return err
 		}

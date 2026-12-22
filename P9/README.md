@@ -6,14 +6,16 @@
 
 | 下载 | 大小 |
 |---|---:|
-| [完整包，含滚木刷写器、板载固件、TF 镜像及滚木网络](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/GunmuOS-7-P9P-GN2-Release.zip) | 39.08 MiB |
+| [完整包，含滚木刷写器、板载固件、TF 镜像及滚木网络](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.3/GunmuOS-7-P9P-GN2-Net1.3-Release.zip) | 39.33 MiB |
 | [瀚彩 HSD 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/GunmuOS-7-P9P-GN2-HSD.zip) | 4.61 MiB |
 | [老王 WANG 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/GunmuOS-7-P9P-GN2-WANG.zip) | 4.61 MiB |
 | [京东方 BOE 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/GunmuOS-7-P9P-GN2-BOE.zip) | 4.61 MiB |
-| [滚木网络 Windows x64](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/GunmuNet-Windows-x64.zip) | 2.21 MiB |
-| [两套固件、刷写器及滚木网络源码](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) | 218.79 MiB |
+| [滚木网络 Windows x64](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.3/GunmuNet-1.3-Windows-x64.zip) | 2.46 MiB |
+| [两套固件、刷写器及旧版网络源码](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) | 218.79 MiB |
 
 [校验清单](SHA256SUMS.txt) · [构建说明和上游来源](../BUILD.md) · [刷写器](../LX7/desktop) · [滚木网络](../LX7/driver) · [副屏源码](../LX7/cast)
+
+完整包已包含[滚木网络 1.3](../Network/README.md) 和可选虚拟显示驱动。已有 GN2 副屏 1.1.1 可单独更新电脑端。[新版网络源码](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.3/GunmuNet-1.3-Source.zip) · [应用开发标准](../SDK/README.md)
 
 ## 安装与升级
 

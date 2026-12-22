@@ -61,6 +61,7 @@ func printer(c net.Conn) {
 }
 
 type pipe struct {
+	buf     []byte
 	dev     net.Conn
 	cast    *CastService
 	touched time.Time
@@ -78,6 +79,8 @@ func (p *pipe) close() {
 }
 
 type plugins struct {
+	extended     bool
+	selected     *CastService
 	mode, id     uint32
 	pipes        map[uint32]*pipe
 	mon          *PCMonCollector
@@ -90,6 +93,9 @@ type plugins struct {
 func (s *plugins) close() {
 	for _, p := range s.pipes {
 		p.close()
+	}
+	if s.extended {
+		switchScreen(false)
 	}
 	if s.mon != nil {
 		s.mon.Close()
@@ -113,7 +119,29 @@ func (s *plugins) poll(frame []byte) ([]byte, error) {
 		case 1:
 			setStatus("等待电脑确认投屏")
 			s.approved = make(chan bool, 1)
-			go func(reply chan bool) { reply <- confirmCast() }(s.approved)
+			prefs := readPrefs()
+			if prefs.Mode != "primary" && ownID() != "" {
+				s.extended = true
+				if e := switchScreen(true); e != nil {
+					s.denied = true
+					setStatus(e.Error())
+					break
+				}
+				prefs.Mode = "extend"
+			}
+			for tries := 0; tries < 12; tries++ {
+				s.selected = NewCastService()
+				if s.selected.configure(prefs) {
+					go func(reply chan bool, desc string) { reply <- confirmCast(desc) }(s.approved, s.selected.description())
+					break
+				}
+				if tries == 11 || !s.extended {
+					s.denied = true
+					setStatus("未找到滚木扩展屏")
+					break
+				}
+				time.Sleep(75 * time.Millisecond)
+			}
 		case 2:
 			setStatus("电脑性能监控")
 			s.mon = NewPCMonCollector()
@@ -147,8 +175,14 @@ func (s *plugins) poll(frame []byte) ([]byte, error) {
 		if !s.okay {
 			response[16] = 0
 			if s.denied {
+				if s.extended {
+					switchScreen(false)
+					s.extended = false
+				}
 				response[16] = 2
-				setStatus("本次投屏已取消")
+				if s.selected != nil && len(s.selected.sources) > 0 {
+					setStatus("请检查显示来源并重新打开副屏")
+				}
 			}
 			time.Sleep(time.Millisecond * 40)
 			return response, nil
@@ -170,7 +204,7 @@ func (s *plugins) poll(frame []byte) ([]byte, error) {
 		s.pipes[ch] = p
 		if m == 1 {
 			setStatus("已授权 · 正在发送画面")
-			p.cast = NewCastService()
+			p.cast = s.selected
 
 			p.cast.Start(b, nil, nil)
 		} else {
@@ -192,7 +226,10 @@ func (s *plugins) poll(frame []byte) ([]byte, error) {
 		}
 	}
 	if !p.dead && credit > 0 {
-		data := make([]byte, min(24576, credit))
+		if p.buf == nil {
+			p.buf = make([]byte, 20+24576)
+		}
+		data := p.buf[20 : 20+min(24576, credit)]
 		timeout := 2 * time.Millisecond
 		if m == 1 {
 			timeout = 9 * time.Millisecond
@@ -200,7 +237,8 @@ func (s *plugins) poll(frame []byte) ([]byte, error) {
 		p.dev.SetReadDeadline(time.Now().Add(timeout))
 		n, e := p.dev.Read(data)
 		if n > 0 {
-			return append(response, data[:n]...), nil
+			copy(p.buf[:20], response)
+			return p.buf[:20+n], nil
 		}
 		if e != nil {
 			if te, ok := e.(net.Error); !ok || !te.Timeout() {
@@ -211,6 +249,10 @@ func (s *plugins) poll(frame []byte) ([]byte, error) {
 		time.Sleep(2 * time.Millisecond)
 	}
 	if p.dead {
+		if s.extended {
+			switchScreen(false)
+			s.extended = false
+		}
 		response[16] = 2
 	}
 	return response, nil

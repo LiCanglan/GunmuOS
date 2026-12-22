@@ -25,8 +25,8 @@ func ask(text string, flags uintptr) uintptr {
 	r, _, _ := modUser32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(body)), uintptr(unsafe.Pointer(title)), flags|0x10000)
 	return r
 }
-func confirmCast() bool {
-	return ask("通行证正在请求投屏。允许它查看当前屏幕并使用设备按键切换窗口吗？\n退出投屏后，下次连接将重新询问。", 0x124) == 6
+func confirmCast(desc string) bool {
+	return ask(desc+"\n通行证正在请求投屏。允许它查看当前屏幕并使用设备按键切换窗口吗？\n退出投屏后，下次连接将重新询问。", 0x124) == 6
 }
 func setStatus(s string) { status.Store(s) }
 func event(name string) syscall.Handle {
@@ -134,7 +134,7 @@ func install() error {
 	if e = start(dest); e != nil {
 		return e
 	}
-	ask("已安装滚木网络。点击系统托盘图标可查看连接状态或退出。", 0x40)
+	ask("已安装滚木网络。左键点击托盘图标设置副屏，右键调整帧率和码率。", 0x40)
 	return nil
 }
 
@@ -165,10 +165,12 @@ func tray() {
 	cb := syscall.NewCallback(func(w, msg, wp, lp uintptr) uintptr {
 		switch msg {
 		case 0x8001:
-			if lp == 0x202 || lp == 0x205 {
-				if ask("滚木网络正在运行\n"+status.Load().(string)+"\n\n是否退出后台程序？", 0x124) == 6 {
-					user("PostQuitMessage", 0)
-				}
+			if lp == 0x202 {
+				go settings()
+				return 0
+			}
+			if lp == 0x205 {
+				menu(hwnd)
 			}
 			return 0
 		case 0x113:
@@ -211,6 +213,7 @@ func tray() {
 	}
 }
 func main() {
+	modUser32.NewProc("SetProcessDpiAwarenessContext").Call(^uintptr(3))
 	if len(os.Args) < 2 || os.Args[1] != "--background" {
 		if e := install(); e != nil {
 			ask(e.Error(), 16)
@@ -223,6 +226,10 @@ func main() {
 	}
 	defer syscall.CloseHandle(lock)
 	setStatus("等待通行证")
+	if err := switchScreen(false); err != nil {
+		setStatus(err.Error())
+	}
+	defer switchScreen(false)
 	go func() {
 		for !quitting.Load() {
 			_ = connect()

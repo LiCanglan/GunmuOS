@@ -122,8 +122,12 @@ func epmDecodeKV(data []byte) (map[string]string, error) {
 	return out, nil
 }
 
-func epmEncodeFrame(msgType uint16, reqID uint32, payload []byte) []byte {
-	pkt := make([]byte, epmHeaderSize+len(payload))
+func (c *EPMClient) epmEncodeFrame(msgType uint16, reqID uint32, payload []byte) []byte {
+	n := epmHeaderSize + len(payload)
+	if cap(c.tx) < n {
+		c.tx = make([]byte, max(n, 24640))
+	}
+	pkt := c.tx[:n]
 	binary.LittleEndian.PutUint32(pkt[0:4], epmMagic)
 	binary.LittleEndian.PutUint16(pkt[4:6], epmVersion)
 	binary.LittleEndian.PutUint16(pkt[6:8], msgType)
@@ -224,6 +228,9 @@ type EPMClient struct {
 	usbHandle uintptr
 	reqSeq    uint32
 	rxBuf     []byte
+	tx        []byte
+	scratch   [16384]byte
+	consumed  int
 }
 
 func OpenEPMClient() (*EPMClient, error) {
@@ -327,8 +334,8 @@ func (c *EPMClient) writeAll(data []byte) error {
 }
 
 func (c *EPMClient) readExact(need int) ([]byte, error) {
-	tmp := make([]byte, 16384)
-	for len(c.rxBuf) < need {
+	tmp := c.scratch[:]
+	for len(c.rxBuf)-c.consumed < need {
 		var got uint32
 		ok, _, err := procWinUsbReadPipe.Call(
 			c.usbHandle, epmPipeIn,
@@ -346,15 +353,19 @@ func (c *EPMClient) readExact(need int) ([]byte, error) {
 		c.rxBuf = append(c.rxBuf, tmp[:got]...)
 	}
 	out := make([]byte, need)
-	copy(out, c.rxBuf[:need])
-	c.rxBuf = c.rxBuf[need:]
+	copy(out, c.rxBuf[c.consumed:c.consumed+need])
+	c.consumed += need
+	if c.consumed == len(c.rxBuf) {
+		c.rxBuf = c.rxBuf[:0]
+		c.consumed = 0
+	}
 	return out, nil
 }
 
 func (c *EPMClient) roundtrip(msgType uint16, payload []byte) (uint16, []byte, error) {
 	reqID := c.reqSeq
 	c.reqSeq++
-	pkt := epmEncodeFrame(msgType, reqID, payload)
+	pkt := c.epmEncodeFrame(msgType, reqID, payload)
 	if err := c.writeAll(pkt); err != nil {
 		return 0, nil, err
 	}
