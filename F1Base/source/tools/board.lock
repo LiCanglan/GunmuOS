@@ -1,0 +1,9 @@
+{
+  "board/rhodesisland/epass/uboot.env": "027203502189d9c2d441b88ce87b85c83115712180209dc266f1a50b70bb3982",
+  "board/rhodesisland/epass/linux.defconfig": "dcba15948aae7f743cb827b1631c55e696b1174fe769bb251e0f708860f15e15",
+  "board/rhodesisland/epass/uboot.defconfig": "06bc25c478abd287fd73641733972286322d342569adc6a9a011dc71e769f4a3",
+  "board/rhodesisland/epass/rhodesisland_epass_defconfig": "06acb041da539d9ff0982cb6cc4c651de265b858bc738037ce9e939e4e8e2eb3",
+  "board/rhodesisland/epass/patch/uboot/0021-srgn-cma-size-from-dram.patch": "de56c20459dddd9b3689ccc0ab994bc93e5ff98b5f113d933bb5c934ac3a2f7b",
+  "board/rhodesisland/epass/patch/linux/0015-cedrus-h264-per-buffer-mv-col.patch": "de19c7cc51f6ae0fb6eaa781baa19af37194a9c9afd9e29d1f4fa0e24016b5fb",
+  "board/rhodesisland/epass/patch/linux/0028-cedrus-suniv-sdrot-rotate-m2m-node.patch": "0e75049d0e285979cdc7a2152dafabc1eb3927ec089f0f9bfd05d12d1d776ab7"
+}
