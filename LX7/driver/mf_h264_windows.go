@@ -288,7 +288,14 @@ func (e *MFH264Encoder) Close() {
 }
 
 // Fast integer BT.601 BGRA -> NV12 (full-swing/video-range)
-func bgraToNV12(bgra []byte, w, h int, nv12 []byte) {
+// w and h describe the visible output, not the macroblock-aligned surface.
+// For clockwise scanout the inverse map is src(y,w-1-x). Apply it while
+// reading 2x2 groups, before H.264 can add padding to the bottom edge.
+func bgraToNV12(bgra []byte, w, h int, nv12 []byte, clockwise bool) {
+	origin, stepX, stepY := 0, 4, w*4
+	if clockwise {
+		origin, stepX, stepY = (w-1)*h*4, -h*4, 4
+	}
 	yPlane := nv12[:w*h]
 	uvPlane := nv12[w*h:]
 	for y := 0; y < h; y += 2 {
@@ -296,10 +303,10 @@ func bgraToNV12(bgra []byte, w, h int, nv12 []byte) {
 		r1 := (y + 1) * w
 		uvRow := (y >> 1) * w
 		for x := 0; x < w; x += 2 {
-			i00 := (r0 + x) * 4
-			i01 := i00 + 4
-			i10 := (r1 + x) * 4
-			i11 := i10 + 4
+			i00 := origin + y*stepY + x*stepX
+			i01 := i00 + stepX
+			i10 := i00 + stepY
+			i11 := i10 + stepX
 
 			b00, g00, rd00 := int(bgra[i00]), int(bgra[i00+1]), int(bgra[i00+2])
 			b01, g01, rd01 := int(bgra[i01]), int(bgra[i01+1]), int(bgra[i01+2])
@@ -322,7 +329,10 @@ func bgraToNV12(bgra []byte, w, h int, nv12 []byte) {
 
 // EncodeBGRA encodes one BGRA frame into an Annex-B H.264 access unit.
 func (e *MFH264Encoder) EncodeBGRA(bgra []byte) ([]byte, error) {
-	bgraToNV12(bgra, e.w, e.h, e.nv12Buf)
+	return e.encodeDesktop(bgra, false)
+}
+func (e *MFH264Encoder) encodeDesktop(bgra []byte, clockwise bool) ([]byte, error) {
+	bgraToNV12(bgra, e.w, e.h, e.nv12Buf, clockwise)
 	nv12Len := uint32(len(e.nv12Buf))
 
 	// Create input IMFSample + IMFMediaBuffer

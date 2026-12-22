@@ -819,9 +819,18 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 // Built-in Zero-Dependency Windows Media Foundation H.264 60FPS encoder loop!
 var errAdjust = fmt.Errorf("adjust")
 
+// Auto: send a ready-to-scan portrait buffer. A manual override is
+// interpreted by the board itself; keep the original axes in those modes.
+func wireGeometry(w, h, orientation int) (int, int, bool) {
+	if orientation == 0 && w > h {
+		return h, w, true
+	}
+	return w, h, false
+}
+
 func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdate func(), onLog func(string), rev uint64) error {
 	c.mu.Lock()
-	landscape := c.cfg.Landscape
+	orientation := c.tileRotation
 	fpsTarget := c.cfg.TargetFPS
 	bitrateK := c.cfg.BitrateK
 	capW, capH := c.cfg.Width, c.cfg.Height
@@ -835,7 +844,8 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 		bitrateK = 2400
 	}
 
-	enc, err := NewMFH264Encoder(capW, capH, fpsTarget, bitrateK)
+	wireW, wireH, clockwise := wireGeometry(capW, capH, orientation)
+	enc, err := NewMFH264Encoder(wireW, wireH, fpsTarget, bitrateK)
 	if err != nil {
 		return err
 	}
@@ -882,9 +892,10 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 		}
 		showCur := c.cfg.ShowCursor
 		last := c.lastDecode
+		currentOrientation := c.tileRotation
 		c.mu.Unlock()
 
-		if rev != refreshEncoder.Load() {
+		if rev != refreshEncoder.Load() || currentOrientation != orientation {
 			return errAdjust
 		}
 		if last.IsZero() {
@@ -900,16 +911,16 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 		captureAt := time.Now()
 		capObj.Grab(src, showCur)
 		flushCapture.Call()
-		au, err := enc.EncodeBGRA(capObj.bits)
+		au, err := enc.encodeDesktop(capObj.bits, clockwise)
 		if err != nil {
 			return err
 		}
 		if len(au) >= 5 {
 			flags := uint8(0)
-			if landscape {
+			if wireW > wireH {
 				flags |= CastFlagLandscape
 			}
-			hdr := EncodeCastHeader(CastFmtH264, flags, uint16(capW), uint16(capH), seq, uint32(len(au)))
+			hdr := EncodeCastHeader(CastFmtH264, flags, uint16(wireW), uint16(wireH), seq, uint32(len(au)))
 			seq++
 			packet = append(packet[:0], hdr[:]...)
 			packet = append(packet, au...)

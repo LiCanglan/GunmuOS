@@ -6,16 +6,16 @@
 
 | 下载 | 大小 |
 |---|---:|
-| [完整包，含滚木刷写器、板载固件、TF 镜像及滚木网络](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuOS-7-LX7P-GN2-Net1.4-Release.zip) | 55.24 MiB |
-| [瀚彩 HSD 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuOS-7-LX7P-GN2-HSD.zip) | 4.62 MiB |
-| [老王 WANG 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuOS-7-LX7P-GN2-WANG.zip) | 4.62 MiB |
-| [京东方 BOE 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuOS-7-LX7P-GN2-BOE.zip) | 4.62 MiB |
-| [滚木网络 Windows x64](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuNet-1.4-Windows-x64.zip) | 2.46 MiB |
+| [完整包，含滚木刷写器、板载固件、TF 镜像及滚木网络](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuOS-7-LX7P-GN2-Net1.4.1-Release.zip) | 55.24 MiB |
+| [瀚彩 HSD 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuOS-7-LX7P-GN2-HSD.zip) | 4.62 MiB |
+| [老王 WANG 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuOS-7-LX7P-GN2-WANG.zip) | 4.62 MiB |
+| [京东方 BOE 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuOS-7-LX7P-GN2-BOE.zip) | 4.62 MiB |
+| [滚木网络 Windows x64](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Windows-x64.zip) | 2.46 MiB |
 | [两套固件、刷写器及旧版网络源码](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) | 218.79 MiB |
 
 [校验清单](SHA256SUMS.txt) · [构建说明和上游来源](../BUILD.md) · [刷写器](../LX7/desktop) · [滚木网络](../LX7/driver) · [副屏源码](../LX7/cast)
 
-完整包已包含[滚木网络 1.4](../Network/README.md) 和可选虚拟显示驱动。仅修复旧插件 1.1.1 的硬解可单独更新电脑端。启用垂直同步需更新固件和插件。[网络、刷写器与板端更新源码](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuNet-1.4-Source.zip) · [应用开发标准](../SDK/README.md)
+完整包已包含[滚木网络 1.4.1](../Network/README.md) 和可选虚拟显示驱动。仅修复旧插件 1.1.1 的硬解可单独更新电脑端。启用垂直同步需更新固件和插件。[网络、刷写器与板端更新源码](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Source.zip) · [应用开发标准](../SDK/README.md)
 
 ## 安装与升级
 
