@@ -1,0 +1,483 @@
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "ff.h"
+#include "diskio.h"
+#include "diskio_rtos.h"
+#include "nand_dhara.h"
+#include "syscfg.h"
+#include "vfs_storage.h"
+
+#define SIM_PAGE_SIZE   2048U
+#define SIM_PPB         64U
+#define SIM_BLOCKS      128U
+
+typedef struct {
+    uint8_t *flash;
+    uint8_t *bad_map;
+    bool    *page_programmed;
+    uint32_t num_blocks;
+    int      power_cut_countdown;
+    bool     power_cut_hit;
+} sim_nand_t;
+
+static sim_nand_t s_sim;
+
+static void sim_init_blocks(sim_nand_t *sim, uint32_t num_blocks)
+{
+    size_t total_pages = (size_t)num_blocks * SIM_PPB;
+    sim->num_blocks = num_blocks;
+    sim->flash = (uint8_t *)malloc(total_pages * SIM_PAGE_SIZE);
+    sim->bad_map = (uint8_t *)calloc(num_blocks, 1);
+    sim->page_programmed = (bool *)calloc(total_pages, sizeof(bool));
+    assert(sim->flash && sim->bad_map && sim->page_programmed);
+    memset(sim->flash, 0xFF, total_pages * SIM_PAGE_SIZE);
+    if (num_blocks > 42U) {
+        /* Inject two factory bad blocks */
+        sim->bad_map[5] = 1;
+        sim->bad_map[42] = 1;
+    }
+    sim->power_cut_countdown = -1;
+    sim->power_cut_hit = false;
+}
+
+static void sim_init(sim_nand_t *sim)
+{
+    sim_init_blocks(sim, SIM_BLOCKS);
+}
+
+static void sim_free(sim_nand_t *sim)
+{
+    free(sim->flash);
+    free(sim->bad_map);
+    free(sim->page_programmed);
+    memset(sim, 0, sizeof(*sim));
+}
+
+static int sim_is_bad(void *ctx, uint32_t phys_block)
+{
+    sim_nand_t *sim = (sim_nand_t *)ctx;
+    return (phys_block < sim->num_blocks) ? sim->bad_map[phys_block] : 1;
+}
+
+static void sim_mark_bad(void *ctx, uint32_t phys_block)
+{
+    sim_nand_t *sim = (sim_nand_t *)ctx;
+    if (phys_block < sim->num_blocks) {
+        sim->bad_map[phys_block] = 1;
+    }
+}
+
+static int sim_erase(void *ctx, uint32_t phys_block)
+{
+    sim_nand_t *sim = (sim_nand_t *)ctx;
+    if (phys_block >= sim->num_blocks || sim->bad_map[phys_block]) {
+        return -1;
+    }
+    if (sim->power_cut_countdown == 0) {
+        sim->power_cut_hit = true;
+        return -1;
+    }
+    if (sim->power_cut_countdown > 0) {
+        sim->power_cut_countdown--;
+    }
+    uint32_t base_page = phys_block * SIM_PPB;
+    memset(sim->flash + base_page * SIM_PAGE_SIZE, 0xFF, SIM_PPB * SIM_PAGE_SIZE);
+    for (uint32_t i = 0; i < SIM_PPB; i++) {
+        sim->page_programmed[base_page + i] = false;
+    }
+    return 0;
+}
+
+static int sim_prog(void *ctx, uint32_t phys_page, const uint8_t *data)
+{
+    sim_nand_t *sim = (sim_nand_t *)ctx;
+    uint32_t block = phys_page / SIM_PPB;
+    if (block >= sim->num_blocks || sim->bad_map[block]) {
+        return -1;
+    }
+    if (sim->power_cut_countdown == 0) {
+        /* Simulate torn half-written page before sudden power loss */
+        memcpy(sim->flash + phys_page * SIM_PAGE_SIZE, data, SIM_PAGE_SIZE / 2);
+        sim->page_programmed[phys_page] = true;
+        sim->power_cut_hit = true;
+        return -1;
+    }
+    if (sim->power_cut_countdown > 0) {
+        sim->power_cut_countdown--;
+    }
+    /* Verify NAND rule: pages are only programmed once after erase */
+    assert(!sim->page_programmed[phys_page]);
+    memcpy(sim->flash + phys_page * SIM_PAGE_SIZE, data, SIM_PAGE_SIZE);
+    sim->page_programmed[phys_page] = true;
+    return 0;
+}
+
+static int sim_read(void *ctx, uint32_t phys_page, size_t offset, size_t len, uint8_t *data)
+{
+    sim_nand_t *sim = (sim_nand_t *)ctx;
+    uint32_t block = phys_page / SIM_PPB;
+    if (block >= sim->num_blocks || offset + len > SIM_PAGE_SIZE) {
+        return -1;
+    }
+    memcpy(data, sim->flash + phys_page * SIM_PAGE_SIZE + offset, len);
+    return 0;
+}
+
+static void test_dhara_fatfs_powerloss(void)
+{
+    nand_dhara_dev_t dev;
+    FATFS fs;
+    FIL fil;
+    UINT bw = 0, br = 0;
+    uint8_t work[4096];
+    const char *msg1 = "ArkEPass PRTS 圣聆初雪 power-loss persistence check!\n";
+    char rbuf[128] = {0};
+
+    sim_init(&s_sim);
+    nand_raw_ops_t ops = {
+        .page_size = SIM_PAGE_SIZE,
+        .pages_per_block = SIM_PPB,
+        .start_block = 4U,
+        .num_blocks = SIM_BLOCKS - 4U,
+        .read_only = false,
+        .is_bad = sim_is_bad,
+        .mark_bad = sim_mark_bad,
+        .erase = sim_erase,
+        .prog = sim_prog,
+        .read = sim_read,
+        .ctx = &s_sim,
+    };
+
+    assert(nand_dhara_init(&dev, &ops, 4U) == 0);
+    assert(!dev.resumed);
+    diskio_rtos_bind_nand(&dev);
+
+    MKFS_PARM opt = { FM_FAT | FM_SFD, 0, 0, 0, 0 };
+    assert(f_mkfs("1:", &opt, work, sizeof(work)) == FR_OK);
+    assert(f_mount(&fs, "1:", 1) == FR_OK);
+
+    assert(f_mkdir("1:/圣聆初雪") == FR_OK);
+    assert(f_open(&fil, "1:/圣聆初雪/info.txt", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK);
+    assert(f_write(&fil, msg1, (UINT)strlen(msg1), &bw) == FR_OK);
+    assert(bw == strlen(msg1));
+    assert(f_close(&fil) == FR_OK);
+    assert(f_mount(NULL, "1:", 0) == FR_OK);
+    nand_dhara_deinit(&dev);
+
+    /* Reboot #1: resume DHARA + FatFs and verify UTF-8 file */
+    assert(nand_dhara_init(&dev, &ops, 4U) == 0);
+    assert(dev.resumed);
+    diskio_rtos_bind_nand(&dev);
+    assert(f_mount(&fs, "1:", 1) == FR_OK);
+    assert(f_open(&fil, "1:/圣聆初雪/info.txt", FA_READ) == FR_OK);
+    assert(f_read(&fil, rbuf, sizeof(rbuf) - 1, &br) == FR_OK);
+    assert(br == strlen(msg1));
+    assert(strcmp(rbuf, msg1) == 0);
+    assert(f_close(&fil) == FR_OK);
+
+    /* Trigger simulated power cut during heavy uncommitted overwrite */
+    s_sim.power_cut_countdown = 12;
+    uint8_t junk[4096];
+    memset(junk, 0xA5, sizeof(junk));
+    if (f_open(&fil, "1:/volatile.bin", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK) {
+        for (int i = 0; i < 64; i++) {
+            if (f_write(&fil, junk, sizeof(junk), &bw) != FR_OK) {
+                break;
+            }
+        }
+        f_close(&fil);
+    }
+    assert(s_sim.power_cut_hit);
+    s_sim.power_cut_countdown = -1;
+    nand_dhara_deinit(&dev);
+
+    /* Reboot #2 after torn write / sudden power loss: committed file must survive */
+    assert(nand_dhara_init(&dev, &ops, 4U) == 0);
+    assert(dev.resumed);
+    diskio_rtos_bind_nand(&dev);
+    assert(f_mount(&fs, "1:", 1) == FR_OK);
+    memset(rbuf, 0, sizeof(rbuf));
+    assert(f_open(&fil, "1:/圣聆初雪/info.txt", FA_READ) == FR_OK);
+    assert(f_read(&fil, rbuf, sizeof(rbuf) - 1, &br) == FR_OK);
+    assert(br == strlen(msg1));
+    assert(strcmp(rbuf, msg1) == 0);
+    assert(f_close(&fil) == FR_OK);
+    assert(f_mount(NULL, "1:", 0) == FR_OK);
+
+    nand_dhara_deinit(&dev);
+    sim_free(&s_sim);
+}
+
+typedef struct {
+    syscfg_data_t slots[2];
+    bool present[2];
+} mem_syscfg_t;
+
+static int mem_cfg_read(void *ctx, int slot, void *buf, size_t len)
+{
+    mem_syscfg_t *m = (mem_syscfg_t *)ctx;
+    if (slot < 0 || slot > 1 || !m->present[slot]) {
+        return -1;
+    }
+    memcpy(buf, &m->slots[slot], len);
+    return 0;
+}
+
+static int mem_cfg_write(void *ctx, int slot, const void *buf, size_t len)
+{
+    mem_syscfg_t *m = (mem_syscfg_t *)ctx;
+    if (slot < 0 || slot > 1) {
+        return -1;
+    }
+    memcpy(&m->slots[slot], buf, len);
+    m->present[slot] = true;
+    return 0;
+}
+
+static void test_syscfg_ab_recovery(void)
+{
+    mem_syscfg_t mem = {0};
+    syscfg_backend_t be = { mem_cfg_read, mem_cfg_write, &mem };
+    syscfg_data_t cfg;
+
+    assert(syscfg_load(&be, &cfg) == 1); /* defaults */
+    assert(cfg.onboarding_done == 1U);
+    assert(strcmp(syscfg_screen_name(EPASS_SCREEN_HG4274), "hg4274") == 0);
+    cfg.brightness = 42;
+    cfg.board_rev = EPASS_BOARD_REV_0_6;
+    cfg.screen_type = EPASS_SCREEN_HG4274;
+    cfg.onboarding_done = 1U;
+    assert(syscfg_save(&be, &cfg) == 0); /* seq=1 -> slot 1 */
+
+    cfg.brightness = 99;
+    cfg.cpu_mhz = 528;
+    assert(syscfg_save(&be, &cfg) == 0); /* seq=2 -> slot 0 */
+
+    /* Corrupt latest slot (slot 0); loader must recover slot 1 (seq=1) */
+    mem.slots[0].brightness ^= 0x55;
+    syscfg_data_t loaded;
+    assert(syscfg_load(&be, &loaded) == 0);
+    assert(loaded.seq == 1U);
+    assert(loaded.brightness == 42);
+    assert(loaded.board_rev == EPASS_BOARD_REV_0_6);
+    assert(loaded.screen_type == EPASS_SCREEN_HG4274);
+    assert(loaded.onboarding_done == 1U);
+
+    syscfg_defaults(&loaded);
+    assert(loaded.onboarding_done == 1U);
+}
+
+static void test_vfs_path_mapping(void)
+{
+    char out[128];
+
+    assert(vfs_resolve_path("/mnt/epass-data/assets/amiya.mp4", out, sizeof(out)));
+    assert(strcmp(out, "0:/assets/amiya.mp4") == 0);
+
+    assert(vfs_resolve_path("/root/themes/rhodes.json", out, sizeof(out)));
+    assert(strcmp(out, "0:/themes/rhodes.json") == 0);
+
+    assert(vfs_resolve_path("/dispimg/boot.bin", out, sizeof(out)));
+    assert(strcmp(out, "0:/dispimg/boot.bin") == 0);
+
+    assert(vfs_resolve_path("1:/epass_cfg_a.bin", out, sizeof(out)));
+    assert(strcmp(out, "1:/epass_cfg_a.bin") == 0);
+
+    /* Human-readable MB / GB auto-unit formatting */
+    char sz[32];
+    vfs_format_kib_pair(80U * 1024U, 80U * 1024U, sz, sizeof(sz));
+    assert(strcmp(sz, "80/80 MB") == 0);
+    vfs_format_kib_pair(29793U * 1024U, 29793U * 1024U, sz, sizeof(sz));
+    assert(strcmp(sz, "29.1/29.1 GB") == 0);
+    vfs_format_kib(120U * 1024U * 1024U, sz, sizeof(sz));
+    assert(strcmp(sz, "120.0 GB") == 0);
+}
+
+static void test_w25n01_942_block_mkfs(void)
+{
+    nand_dhara_dev_t dev;
+    FATFS fs;
+    FATFS *pfs = NULL;
+    DWORD fre_clust = 0;
+    uint8_t work[4096];
+
+    sim_init_blocks(&s_sim, 1024U);
+    nand_raw_ops_t ops = {
+        .page_size = SIM_PAGE_SIZE,
+        .pages_per_block = SIM_PPB,
+        .start_block = 82U,
+        .num_blocks = 1024U - 82U,
+        .read_only = false,
+        .is_bad = sim_is_bad,
+        .mark_bad = sim_mark_bad,
+        .erase = sim_erase,
+        .prog = sim_prog,
+        .read = sim_read,
+        .ctx = &s_sim,
+    };
+
+    assert(nand_dhara_init(&dev, &ops, 4U) == 0);
+    diskio_rtos_bind_nand(&dev);
+
+    MKFS_PARM opt = { FM_ANY | FM_SFD, 0, 0, 0, 0 };
+    assert(f_mkfs("1:", &opt, work, sizeof(work)) == FR_OK);
+    assert(f_mount(&fs, "1:", 1) == FR_OK);
+    assert(f_setlabel("1:EPASS-NAND") == FR_OK);
+    assert(f_getfree("1:", &fre_clust, &pfs) == FR_OK && pfs != NULL);
+    uint64_t total_mib = ((uint64_t)(pfs->n_fatent - 2U) * pfs->csize * 2048ULL) / (1024ULL * 1024ULL);
+    printf("test_w25n01_942_block_mkfs: fs_type=%u total=%llu MiB\n",
+           (unsigned)pfs->fs_type, (unsigned long long)total_mib);
+    assert(total_mib >= 80ULL && total_mib <= 110ULL);
+
+    /* 5-round operator directory create + rename + CTRL_SYNC + cold-boot DHARA resume */
+    assert(f_mkdir("1:/assets") == FR_OK);
+    assert(f_mkdir("1:/assets/op_alpha") == FR_OK);
+    assert(f_mkdir("1:/assets/op_beta") == FR_OK);
+    FIL fil;
+    UINT bw = 0;
+    const char *cfg_a = "{\"version\":2,\"name\":\"纯烬艾雅法拉\"}";
+    const char *cfg_b = "{\"version\":1,\"name\":\"黍\"}";
+    assert(f_open(&fil, "1:/assets/op_alpha/epconfig.json", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK);
+    assert(f_write(&fil, cfg_a, (UINT)strlen(cfg_a), &bw) == FR_OK && bw == strlen(cfg_a));
+    assert(f_sync(&fil) == FR_OK && f_close(&fil) == FR_OK);
+    assert(f_open(&fil, "1:/assets/op_beta/epconfig.json", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK);
+    assert(f_write(&fil, cfg_b, (UINT)strlen(cfg_b), &bw) == FR_OK && bw == strlen(cfg_b));
+    assert(f_sync(&fil) == FR_OK && f_close(&fil) == FR_OK);
+
+    for (int round = 0; round < 5; round++) {
+        assert(f_rename("1:/assets", "1:/_assets_tmp") == FR_OK);
+        assert(disk_ioctl(DISK_PDRV_NAND, CTRL_SYNC, NULL) == RES_OK);
+        assert(f_rename("1:/_assets_tmp", "1:/assets") == FR_OK);
+        assert(disk_ioctl(DISK_PDRV_NAND, CTRL_SYNC, NULL) == RES_OK);
+
+        /* Simulate abrupt power loss & cold-boot DHARA resume without unmount */
+        nand_dhara_deinit(&dev);
+        assert(nand_dhara_init(&dev, &ops, 4U) == 0 && dev.resumed);
+        diskio_rtos_bind_nand(&dev);
+        assert(f_mount(&fs, "1:", 1) == FR_OK);
+
+        FILINFO fno;
+        assert(f_stat("1:/assets/op_alpha/epconfig.json", &fno) == FR_OK && fno.fsize == strlen(cfg_a));
+        assert(f_stat("1:/assets/op_beta/epconfig.json", &fno) == FR_OK && fno.fsize == strlen(cfg_b));
+    }
+
+    assert(f_mount(NULL, "1:", 0) == FR_OK);
+    nand_dhara_deinit(&dev);
+    sim_free(&s_sim);
+}
+
+static uint8_t *s_sd_buf = NULL;
+static uint32_t s_sd_secs = 0U;
+
+static int sim_sd_read(uint32_t lba, uint32_t count, void *dst)
+{
+    if (!s_sd_buf || lba + count > s_sd_secs) return -1;
+    memcpy(dst, s_sd_buf + (size_t)lba * 512U, (size_t)count * 512U);
+    return 0;
+}
+
+static int sim_sd_write(uint32_t lba, uint32_t count, const void *src)
+{
+    if (!s_sd_buf || lba + count > s_sd_secs) return -1;
+    memcpy(s_sd_buf + (size_t)lba * 512U, src, (size_t)count * 512U);
+    return 0;
+}
+
+static bool sim_sd_present(void) { return s_sd_buf != NULL; }
+static uint32_t sim_sd_count(void) { return s_sd_secs; }
+
+static void test_sd_auto_expand(void)
+{
+    /* Simulate a 128 MiB TF card freshly flashed with the 52 MiB factory epass-sdcard.img */
+    s_sd_secs = 128U * 2048U;
+    s_sd_buf = (uint8_t *)calloc(s_sd_secs, 512U);
+    assert(s_sd_buf != NULL);
+
+    /* Place boot sentinels at LBA 16 (SPL), LBA 128 (RTOS), LBA 20480 (Bootloader) */
+    memcpy(s_sd_buf + 16U * 512U, "SPL_SENTINEL", 12);
+    memcpy(s_sd_buf + 128U * 512U, "FW__SENTINEL", 12);
+    memcpy(s_sd_buf + 20480U * 512U, "BL__SENTINEL", 12);
+
+    /* Factory MBR: Partition 1 at LBA 24576, 40 MiB (81920 sectors), FAT32 LBA (0x0C) */
+    uint8_t *mbr = s_sd_buf;
+    mbr[446 + 4] = 0x0C;
+    uint32_t p1_start = 24576U;
+    uint32_t p1_secs  = 40U * 2048U;
+    memcpy(mbr + 446 + 8, &p1_start, 4);
+    memcpy(mbr + 446 + 12, &p1_secs, 4);
+    mbr[510] = 0x55; mbr[511] = 0xAA;
+
+    /* Factory VBR at LBA 24576 with serial 0x20261220 and label "EPASS-SD   " */
+    uint8_t *vbr = s_sd_buf + (size_t)p1_start * 512U;
+    uint32_t serial = 0x20261220UL;
+    memcpy(vbr + 67, &serial, 4);
+    memcpy(vbr + 71, "EPASS-SD   ", 11);
+    vbr[510] = 0x55; vbr[511] = 0xAA;
+
+    diskio_sd_ops_t ops = {
+        .read_blocks = sim_sd_read,
+        .write_blocks = sim_sd_write,
+        .is_present = sim_sd_present,
+        .sector_count = sim_sd_count,
+    };
+    diskio_rtos_bind_sd(&ops);
+
+    /* A corrupt TF partition with the factory label must not be formatted at mount time. */
+    assert(vfs_storage_mount_sd()!=0);
+    assert(memcmp(mbr+446+12,&p1_secs,sizeof(p1_secs))==0);
+    assert(memcmp(vbr+67,&serial,sizeof(serial))==0);
+    /* Explicit maintenance operation is still tested, including boot area preservation. */
+    assert(vfs_storage_auto_expand_sd()==1);
+    assert(vfs_storage_mount_sd() == 0);
+    assert(memcmp(s_sd_buf + 16U * 512U, "SPL_SENTINEL", 12) == 0);
+    assert(memcmp(s_sd_buf + 128U * 512U, "FW__SENTINEL", 12) == 0);
+    assert(memcmp(s_sd_buf + 20480U * 512U, "BL__SENTINEL", 12) == 0);
+
+    vfs_status_t st;
+    vfs_storage_get_status(&st);
+    printf("test_sd_auto_expand: mounted=%d total=%u MiB free=%u MiB\n",
+           st.sd_mounted ? 1 : 0, st.sd_total_kib / 1024U, st.sd_free_kib / 1024U);
+    assert(st.sd_mounted);
+    assert(st.sd_total_kib >= 110U * 1024U);
+
+    /* Verify write & idempotency (second auto-expand must be a no-op and preserve files) */
+    FIL fil;
+    UINT bw = 0;
+    assert(f_open(&fil, "0:/assets/keep.txt", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK);
+    assert(f_write(&fil, "ok", 2, &bw) == FR_OK && bw == 2);
+    assert(f_close(&fil) == FR_OK);
+
+    assert(vfs_storage_auto_expand_sd() == 0);
+    FILINFO fno;
+    assert(f_stat("0:/assets/keep.txt", &fno) == FR_OK && fno.fsize == 2);
+
+    /* Safe reformat preserves boot sectors < 12 MiB and recreates full-capacity FAT32 */
+    assert(vfs_storage_format_sd_safe() == 0);
+    assert(memcmp(s_sd_buf + 16U * 512U, "SPL_SENTINEL", 12) == 0);
+    assert(memcmp(s_sd_buf + 128U * 512U, "FW__SENTINEL", 12) == 0);
+    assert(memcmp(s_sd_buf + 20480U * 512U, "BL__SENTINEL", 12) == 0);
+    assert(f_stat("0:/assets/keep.txt", &fno) != FR_OK);
+    assert(f_stat("0:/assets", &fno) == FR_OK);
+
+    (void)f_mount(NULL, "0:", 0);
+    diskio_rtos_bind_sd(NULL);
+    free(s_sd_buf);
+    s_sd_buf = NULL;
+    s_sd_secs = 0U;
+}
+
+int main(void)
+{
+    test_dhara_fatfs_powerloss();
+    test_w25n01_942_block_mkfs();
+    test_sd_auto_expand();
+    test_syscfg_ab_recovery();
+    test_vfs_path_mapping();
+    printf("test_storage: ALL PASSED\n");
+    return 0;
+}

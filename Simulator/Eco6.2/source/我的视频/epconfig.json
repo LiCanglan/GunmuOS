@@ -1,0 +1,13 @@
+{
+    "version": 1,
+    "uuid": "8afe4768-2f3c-4c01-9e51-4496a19b8365",
+    "name": "我的视频",
+    "description": "自定义循环视频",
+    "screen": "360x640",
+    "loop": {
+        "file": "loop.mp4"
+    },
+    "transition_in": {
+        "type": "none"
+    }
+}

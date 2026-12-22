@@ -1,0 +1,345 @@
+--- a/board/rhodesisland/epass/linux.defconfig
++++ b/board/rhodesisland/epass/linux.defconfig
+@@ -157,6 +157,13 @@
+ CONFIG_CMA_SIZE_MBYTES=4
+ CONFIG_CMA_ALIGNMENT=4
+ CONFIG_PRINTK_TIME=y
+-CONFIG_DEBUG_FS=y
++# CONFIG_DEBUG_FS is not set
+ # CONFIG_FTRACE is not set
+ # CONFIG_RUNTIME_TESTING_MENU is not set
++
++CONFIG_PREEMPT_VOLUNTARY=y
++CONFIG_HZ_100=y
++CONFIG_NO_HZ_IDLE=y
++# CONFIG_SCHED_DEBUG is not set
++# CONFIG_SCHEDSTATS is not set
++CONFIG_LOCALVERSION="-epass-f1"
+--- a/board/rhodesisland/epass/patch/linux/0015-cedrus-h264-per-buffer-mv-col.patch
++++ b/board/rhodesisland/epass/patch/linux/0015-cedrus-h264-per-buffer-mv-col.patch
+@@ -101,7 +101,7 @@
+  }
+  
+  static void cedrus_write_frame_list(struct cedrus_ctx *ctx,
+-@@ -144,6 +127,27 @@
++@@ -144,6 +127,29 @@
+  	output_buf = vb2_to_cedrus_buffer(&run->dst->vb2_buf);
+  	output_buf->codec.h264.position = position;
+  
+@@ -124,12 +124,14 @@
+ +					GFP_KERNEL, DMA_ATTR_NO_KERNEL_MAPPING);
+ +		if (!output_buf->codec.h264.mv_col_buf)
+ +			output_buf->codec.h264.mv_col_buf_size = 0;
+++		if (!output_buf->codec.h264.mv_col_buf)
+++			output_buf->codec.h264.mv_col_buf_dma = 0;
+ +	}
+ +
+  	if (slice->flags & V4L2_H264_SLICE_FLAG_FIELD_PIC)
+  		output_buf->codec.h264.pic_type = CEDRUS_H264_PIC_TYPE_FIELD;
+  	else if (sps->flags & V4L2_H264_SPS_FLAG_MB_ADAPTIVE_FRAME_FIELD)
+-@@ -505,8 +509,6 @@
++@@ -505,8 +511,6 @@
+  static int cedrus_h264_start(struct cedrus_ctx *ctx)
+  {
+  	struct cedrus_dev *dev = ctx->dev;
+@@ -138,7 +140,7 @@
+  	int ret;
+  
+  	unsigned int pic_info_size;
+-@@ -551,37 +553,6 @@
++@@ -551,37 +555,6 @@
+  		goto err_pic_buf;
+  	}
+  
+@@ -176,7 +178,7 @@
+  	if (dev->quirks & CEDRUS_QUIRK_DBLK_INTRAPRED_DRAM) {
+  		/* Formulas for buffer sizes are taken from CedarX source. */
+  
+-@@ -594,7 +565,7 @@
++@@ -594,7 +567,7 @@
+  					   GFP_KERNEL);
+  		if (!ctx->codec.h264.deblk_buf) {
+  			ret = -ENOMEM;
+@@ -185,7 +187,7 @@
+  		}
+  
+  		/*
+-@@ -621,11 +592,6 @@
++@@ -621,11 +594,6 @@
+  			  ctx->codec.h264.deblk_buf,
+  			  ctx->codec.h264.deblk_buf_dma);
+  
+@@ -197,7 +199,7 @@
+  err_neighbor_buf:
+  	dma_free_coherent(dev->dev, CEDRUS_NEIGHBOR_INFO_BUF_SIZE,
+  			  ctx->codec.h264.neighbor_info_buf,
+-@@ -641,6 +607,24 @@
++@@ -641,6 +609,26 @@
+  static void cedrus_h264_stop(struct cedrus_ctx *ctx)
+  {
+  	struct cedrus_dev *dev = ctx->dev;
+@@ -216,13 +218,15 @@
+ +				       buf->codec.h264.mv_col_buf,
+ +				       buf->codec.h264.mv_col_buf_dma,
+ +				       DMA_ATTR_NO_KERNEL_MAPPING);
+++			buf->codec.h264.mv_col_buf = NULL;
+++			buf->codec.h264.mv_col_buf_dma = 0;
+ +			buf->codec.h264.mv_col_buf_size = 0;
+ +		}
+ +	}
+  
+  	if (ctx->codec.h264.deblk_buf_size)
+  		dma_free_coherent(dev->dev, ctx->codec.h264.deblk_buf_size,
+-@@ -650,9 +634,6 @@
++@@ -650,9 +638,6 @@
+  		dma_free_coherent(dev->dev, ctx->codec.h264.intra_pred_buf_size,
+  				  ctx->codec.h264.intra_pred_buf,
+  				  ctx->codec.h264.intra_pred_buf_dma);
+--- a/board/rhodesisland/epass/patch/linux/0028-cedrus-suniv-sdrot-rotate-m2m-node.patch
++++ b/board/rhodesisland/epass/patch/linux/0028-cedrus-suniv-sdrot-rotate-m2m-node.patch
+@@ -27,12 +27,16 @@
+ 
+ --- a/drivers/staging/media/sunxi/cedrus/Makefile
+ +++ b/drivers/staging/media/sunxi/cedrus/Makefile
+-@@ -2,4 +2,4 @@
++@@ -2,4 +2,8 @@
+  obj-$(CONFIG_VIDEO_SUNXI_CEDRUS) += sunxi-cedrus.o
+  
+  sunxi-cedrus-y = cedrus.o cedrus_video.o cedrus_hw.o cedrus_dec.o \
+ -		 cedrus_mpeg2.o cedrus_h264.o
+ +		 cedrus_mpeg2.o cedrus_h264.o cedrus_rotate.o
+++
+++CFLAGS_cedrus_h264.o += -O2
+++CFLAGS_cedrus_dec.o += -O2
+++CFLAGS_cedrus_video.o += -O2
+ --- a/drivers/staging/media/sunxi/cedrus/cedrus.h
+ +++ b/drivers/staging/media/sunxi/cedrus/cedrus.h
+ @@ -41,6 +41,8 @@
+--- a/board/rhodesisland/epass/patch/uboot/0021-srgn-cma-size-from-dram.patch
++++ b/board/rhodesisland/epass/patch/uboot/0021-srgn-cma-size-from-dram.patch
+@@ -17,7 +17,7 @@
+ 
+ --- a/board/sunxi/board.c
+ +++ b/board/sunxi/board.c
+-@@ -917,6 +917,42 @@
++@@ -917,6 +917,53 @@
+  	return 0;
+  }
+  
+@@ -30,12 +30,23 @@
+ +{
+ +	int rmem, node;
+ +	u32 size;
+++	int chosen;
+ +
+ +	rmem = fdt_path_offset(blob, "/reserved-memory");
+ +	if (rmem < 0)
+ +		return;
+ +
+-+	size = (gd->ram_size > 32 * 1024 * 1024) ? (32 << 20) : (16 << 20);
+++	/* Unknown RAM stays conservative. */
+++	size = gd->ram_size == (64UL << 20) ? (32U << 20) : (16U << 20);
+++	chosen = fdt_path_offset(blob, "/chosen");
+++	if (chosen >= 0 && (gd->ram_size == (64UL << 20) ||
+++			    gd->ram_size == (32UL << 20))) {
+++		if (fdt_setprop_u32(blob, chosen, "epass,dram-mib", gd->ram_size >> 20))
+++			printf("epass: optional DRAM handoff unavailable\n");
+++		rmem = fdt_path_offset(blob, "/reserved-memory");
+++		if (rmem < 0)
+++			return;
+++	}
+ +
+ +	fdt_for_each_subnode(node, blob, rmem) {
+ +		int ret;
+@@ -60,7 +71,7 @@
+  int ft_board_setup(void *blob, bd_t *bd)
+  {
+  	int __maybe_unused r;
+-@@ -927,6 +963,8 @@
++@@ -927,6 +974,8 @@
+  	 */
+  	setup_environment(blob);
+  
+--- /dev/null
++++ b/board/rhodesisland/epass/rootfs/etc/init.d/S00f1memory
+@@ -0,0 +1,11 @@
++#!/bin/sh
++case "$1" in start|restart) ;; *) exit 0;; esac
++mem=$(awk '/^MemTotal:/{print $2;exit}' /proc/meminfo)
++case "$mem" in ''|*[!0-9]*) exit 0;; esac
++if [ "$mem" -gt 0 ] && [ "$mem" -lt 40960 ]; then
++    for name in watermark_boost_factor page-cluster; do
++        file=/proc/sys/vm/$name
++        if [ -w "$file" ]; then echo 0 >"$file"; fi
++    done
++fi
++exit 0
+--- a/board/rhodesisland/epass/uboot.env
++++ b/board/rhodesisland/epass/uboot.env
+@@ -101,7 +101,9 @@
+     if itest ${mstm_ret} -eq 2; then run sdflash; fi; \
+     if itest ${mstm_ret} -eq 0; then run load1env_select; fi
+ 
+-checkdtbsfit=mtd read spi-nand0 $fitaddr 0x100000 0x800; \
++f1_recover=while true; do if test "${bootdev}" = "sd"; then run enterdfu_sd; else run enterdfu; fi; sleep 1; done
++
++checkdtbsfit=mw.l $fitaddr 0 1; mtd read spi-nand0 $fitaddr 0x100000 0x800; \
+     if fdt addr $fitaddr; then \
+         fdt header get dtbsfitsize totalsize; \
+         if itest $dtbsfitsize -gt 0x100000; then setenv dtbsfitsize 0; fi; \
+@@ -111,13 +113,13 @@
+ 
+ loaddtbsfit=run checkdtbsfit; \
+     if itest $dtbsfitsize -eq 0; then \
+-        echo "DTBs FIT header invalid, going DFU"; run rundfu; \
+-    fi; \
+-    mtd read spi-nand0 $fitaddr 0x100000 $dtbsfitsize; \
++        echo "DTBs FIT header invalid, going DFU"; run f1_recover; \
++    fi; \
++    if mtd read spi-nand0 $fitaddr 0x100000 $dtbsfitsize; then true; else run f1_recover; fi; \
+     if fdt addr $fitaddr; then \
+         true; \
+     else \
+-        echo "DTBs FIT not valid after read, going DFU"; run rundfu; \
++        echo "DTBs FIT not valid after read, going DFU"; run f1_recover; \
+     fi
+ 
+ loaddtbsfit_sd=setenv dtbsfitsize 0; \
+@@ -135,10 +137,10 @@
+     setenv kernelfitoff 0; \
+     setenv kernelfitsize 0; \
+     while itest ${kernelfitscan} -lt 0x700000; do \
+-        mtd read spi-nand0 ${fitaddr} ${kernelfitscan} 0x800; \
++        mw.l $fitaddr 0 1; mtd read spi-nand0 ${fitaddr} ${kernelfitscan} 0x800; \
+         if fdt addr ${fitaddr}; then \
+             fdt header get kernelfitsize totalsize; \
+-            if itest ${kernelfitsize} -gt 0x500000; then \
++            setexpr f1_left 0x700000 - ${kernelfitscan}; if itest ${kernelfitsize} -gt ${f1_left}; then \
+                 setenv kernelfitsize 0; \
+                 setexpr kernelfitscan ${kernelfitscan} + 0x20000; \
+             else \
+@@ -155,13 +157,13 @@
+ 
+ loadkernelfit=run checkkernelfit; \
+     if itest $kernelfitsize -eq 0; then \
+-        echo "Kernel FIT header invalid, going DFU"; run rundfu; \
+-    fi; \
+-    mtd read spi-nand0 $fitaddr $kernelfitoff $kernelfitsize; \
++        echo "Kernel FIT header invalid, going DFU"; run f1_recover; \
++    fi; \
++    if mtd read spi-nand0 $fitaddr $kernelfitoff $kernelfitsize; then true; else run f1_recover; fi; \
+     if fdt addr $fitaddr; then \
+         true; \
+     else \
+-        echo "Kernel FIT not valid after read, going DFU"; run rundfu; \
++        echo "Kernel FIT not valid after read, going DFU"; run f1_recover; \
+     fi
+ 
+ loadkernelfit_sd=setenv kernelfitsize 0; \
+@@ -189,7 +191,7 @@
+ loadkernel_sd=run loadkernelfit_sd; \
+     imxtract $fitaddr kernel $kernaddr;
+ 
+-patchbasic=fdt addr $dtbaddr; fdt resize 32768; fdt apply $dtboaddr;
++patchbasic=fdt addr $dtbaddr && fdt resize 32768 && fdt apply $dtboaddr;
+ patchinterface=for ov in ${interface}; do echo Applying Interface ${ov}...; imxtract $fitaddr fdt-iface-${ov} $dtboaddr; fdt apply $dtboaddr; done;
+ patchext=for ov in ${ext}; do echo Applying extension ${ov}...; imxtract $fitaddr fdt-ext-${ov} $dtboaddr; fdt apply $dtboaddr; done;
+ 
+@@ -214,10 +216,10 @@
+ 
+ distro_bootcmd=run load1env; \
+     if test "${bootdev}" = "sd"; then run loaddtbs_sd; else run loaddtbs; fi; \
+-    run patchbasic; run patchinterface; run patchext; \
++    if run patchbasic; then true; else run f1_recover; fi; run patchinterface; run patchext; \
+     init_verbose_key ${dtbaddr}; \
+     run panelinit; run splash; \
+     if test "${bootdev}" = "sd"; then run loadkernel_sd; run ensurecmdline_sd; else run loadkernel; run ensurecmdline; fi; \
+     run quietargs; \
+     run splashargs; run extraargs; bootz $kernaddr - $dtbaddr; \
+-    if test "${bootdev}" = "sd"; then run enterdfu_sd; else run rundfu; fi
+\ No newline at end of file
++    if test "${bootdev}" = "sd"; then run enterdfu_sd; else run f1_recover; fi
+\ No newline at end of file
+--- /dev/null
++++ b/f1_defconfig
+@@ -0,0 +1,80 @@
++BR2_arm=y
++BR2_TOOLCHAIN_BUILDROOT_MUSL=y
++BR2_GCC_ENABLE_LTO=y
++BR2_TARGET_GENERIC_HOSTNAME="epass"
++BR2_TARGET_GENERIC_ISSUE="Welcome to Rhodes Island Electronic Pass"
++BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_MDEV=y
++BR2_TARGET_GENERIC_ROOT_PASSWD="toor"
++BR2_ROOTFS_OVERLAY="board/allwinner/generic/rootfs board/allwinner/suniv-f1c100s/rootfs board/rhodesisland/epass/rootfs"
++BR2_ROOTFS_POST_IMAGE_SCRIPT="board/rhodesisland/epass/scripts/mknanduboot.sh board/rhodesisland/epass/scripts/mkdt.sh board/rhodesisland/epass/scripts/buildimage.sh"
++BR2_LINUX_KERNEL=y
++BR2_LINUX_KERNEL_CUSTOM_VERSION=y
++BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="5.4.99"
++BR2_LINUX_KERNEL_PATCH="board/allwinner/suniv-f1c100s/patch/linux board/rhodesisland/epass/patch/linux"
++BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
++BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="board/rhodesisland/epass/linux.defconfig"
++BR2_LINUX_KERNEL_LZ4=y
++BR2_LINUX_KERNEL_DTS_SUPPORT=y
++BR2_LINUX_KERNEL_CUSTOM_DTS_PATH="board/allwinner/suniv-f1c100s/devicetree/linux/suniv-f1c100s.dtsi board/rhodesisland/epass/devicetree/linux/base/epass_common.dtsi board/rhodesisland/epass/devicetree/linux/base/epass.dtsi board/rhodesisland/epass/devicetree/linux/base/devicetree-0.3.dts"
++BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="board/rhodesisland/epass/busybox.fragment"
++BR2_PACKAGE_EPASS_DRM_APP=y
++BR2_PACKAGE_EPASS_APPLICATIONS=y
++BR2_PACKAGE_EPASS_USB_RESPONDER=y
++BR2_PACKAGE_EPASSCTL=y
++BR2_PACKAGE_USB_AIO_HANDLER=y
++BR2_PACKAGE_BATTERY_HWCD=y
++BR2_PACKAGE_E2FSPROGS_RESIZE2FS=y
++BR2_PACKAGE_MTD=y
++# BR2_PACKAGE_MTD_FLASHCP is not set
++# BR2_PACKAGE_MTD_FLASH_ERASE is not set
++# BR2_PACKAGE_MTD_FLASH_LOCK is not set
++# BR2_PACKAGE_MTD_FLASH_UNLOCK is not set
++# BR2_PACKAGE_MTD_MTD_DEBUG is not set
++BR2_PACKAGE_MTD_MTDPART=y
++# BR2_PACKAGE_MTD_NANDDUMP is not set
++# BR2_PACKAGE_MTD_NANDTEST is not set
++# BR2_PACKAGE_MTD_NANDWRITE is not set
++BR2_PACKAGE_EPASS_TEST=y
++BR2_PACKAGE_FB_TEST_APP=y
++BR2_PACKAGE_EVTEST=y
++BR2_PACKAGE_MINICOM=y
++BR2_PACKAGE_TINYALSA=y
++BR2_PACKAGE_GD=y
++BR2_PACKAGE_JPEG_TURBO=y
++BR2_PACKAGE_LIBDRM_INSTALL_TESTS=y
++BR2_PACKAGE_LIBGPIOD=y
++BR2_PACKAGE_LIBGPIOD_TOOLS=y
++BR2_PACKAGE_MTDEV=y
++BR2_PACKAGE_TSLIB=y
++BR2_PACKAGE_LIBEVDEV=y
++BR2_PACKAGE_LIBFFI=y
++BR2_PACKAGE_PCRE=y
++BR2_PACKAGE_PCRE2=y
++BR2_TARGET_ROOTFS_SQUASHFS=y
++BR2_TARGET_ROOTFS_SQUASHFS4_LZO=y
++BR2_TARGET_UBOOT=y
++BR2_TARGET_UBOOT_BUILD_SYSTEM_KCONFIG=y
++BR2_TARGET_UBOOT_CUSTOM_VERSION=y
++BR2_TARGET_UBOOT_CUSTOM_VERSION_VALUE="2020.07"
++BR2_TARGET_UBOOT_PATCH="board/allwinner/suniv-f1c100s/patch/u-boot board/rhodesisland/epass/patch/uboot"
++BR2_TARGET_UBOOT_USE_CUSTOM_CONFIG=y
++BR2_TARGET_UBOOT_CUSTOM_CONFIG_FILE="board/rhodesisland/epass/uboot.defconfig"
++BR2_TARGET_UBOOT_NEEDS_DTC=y
++BR2_TARGET_UBOOT_SPL=y
++BR2_TARGET_UBOOT_SPL_NAME="u-boot-sunxi-with-spl.bin"
++BR2_TARGET_UBOOT_CUSTOM_DTS_PATH="board/allwinner/suniv-f1c100s/devicetree/uboot/suniv-f1c100s.dtsi board/rhodesisland/epass/devicetree/uboot/suniv-f1c100s-generic.dts"
++BR2_PACKAGE_HOST_DOSFSTOOLS=y
++BR2_PACKAGE_HOST_E2FSPROGS=y
++BR2_PACKAGE_HOST_GENIMAGE=y
++BR2_PACKAGE_HOST_MTD=y
++BR2_PACKAGE_HOST_MTOOLS=y
++BR2_PACKAGE_HOST_PYTHON3=y
++BR2_PACKAGE_HOST_PYTHON3_SSL=y
++BR2_PACKAGE_HOST_UBOOT_TOOLS=y
++BR2_PACKAGE_HOST_UBOOT_TOOLS_FIT_SUPPORT=y
++BR2_PACKAGE_HOST_UBOOT_TOOLS_FIT_SIGNATURE_SUPPORT=y
++BR2_PACKAGE_HOST_USB_AIO_HANDLER=y
++BR2_PACKAGE_HOST_ENVIRONMENT_SETUP=y
++BR2_CCACHE=y
++BR2_CCACHE_USE_BASEDIR=y
++BR2_OPTIMIZE_S=y

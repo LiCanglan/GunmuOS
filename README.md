@@ -1,0 +1,22 @@
+# 滚木 OS · GunmuOS
+
+面向 F1C100S / F1C200S 电子通行证的固件、应用和开发工具。每条产品线收录一个版本。点击名称查看安装说明、分屏升级包、源码及校验值。
+
+| 系统与工具 | 用途 | 主下载 |
+|---|---|---|
+| [滚木 OS 7 LX7 · RTOS 与 Linux](LX7/README.md) | 主系统采用 RTOS，带 Linux 应用兼容组件和 GMA 1.1。 | [下载](https://github.com/LiCanglan/GunmuOS/releases/download/lx7/GunmuOS-7-LX7-Release.zip) |
+| [滚木 OS 7 P9 · RTOS](P9/README.md) | 以 RTOS 为主的独立系统，可选择板载或 TF 启动。 | [下载](https://github.com/LiCanglan/GunmuOS/releases/download/rtos-p9/GunmuOS-7-P9-Flash-Toolkit.zip) |
+| [Eco 6.1 R7T · Linux 5.4.302](Eco/README.md) | 原版 a2.1 播放器与 Linux，低内存启动测试版。 | [下载](https://github.com/LiCanglan/GunmuOS/releases/download/eco-6.1-r7t/GunmuOS-Eco6.1-R7T.zip) |
+| [哔哩哔哩 1.3 · LX7](Bili/README.md) | GMA 独立应用，支持直接播放、下载到本地和 USB 网络桥。 | [下载](https://github.com/LiCanglan/GunmuOS/releases/download/bili-1.3/GunmuBili-1.3-LX7.zip) |
+| [EPASS · Windows 模拟器](Simulator/README.md) | Eco 6.2 播放器模拟器与双主控 Linux 通用模拟器。 | [下载](https://github.com/LiCanglan/GunmuOS/releases/download/epass-simulators/EPASS-Universal.zip) |
+| [F1Base 1.0 · ARM 开发组件](F1Base/README.md) | F1C 系列系统移植和播放器底层开发资料。 | [下载](https://github.com/LiCanglan/GunmuOS/releases/download/f1base-1.0/F1Base-1.0-Source-ARM.zip) |
+
+## 选用和升级
+
+- 想运行 Linux 兼容应用或安装 GMA 应用，选 [LX7](LX7/README.md)。只使用 RTOS 的设备可查看 [P9](P9/README.md)。沿用原 a2.1 安装流程可查看 [Eco](Eco/README.md)。
+- 确认主板、屏幕品牌和存储介质。不同系统的 OTA 不可混刷。首次全新烧写和制卡前，请单独备份素材、存档、应用和设置。
+- 源码目录用于在线阅读。需要第三方依赖、字库或预编译组件时，请下载对应源码包。各版本的构建范围和外部依赖见子目录。
+
+## 项目来源
+
+RTOS 部分基于 [ArkEpass-RTOS](https://github.com/Rafael-Ikaros/ArkEpass-RTOS) 继续开发，哔哩哔哩应用使用该项目的应用代码。Linux 播放器基于原版 a2.1。各组件、素材及第三方工具保留原有权利与许可，详见各自目录和压缩包。请勿在公开问题中上传账号会话、个人闪存或私钥。

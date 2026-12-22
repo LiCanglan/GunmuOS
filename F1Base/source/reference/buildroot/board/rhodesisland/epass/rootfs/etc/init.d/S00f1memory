@@ -1,0 +1,11 @@
+#!/bin/sh
+case "$1" in start|restart) ;; *) exit 0;; esac
+mem=$(awk '/^MemTotal:/{print $2;exit}' /proc/meminfo)
+case "$mem" in ''|*[!0-9]*) exit 0;; esac
+if [ "$mem" -gt 0 ] && [ "$mem" -lt 40960 ]; then
+    for name in watermark_boost_factor page-cluster; do
+        file=/proc/sys/vm/$name
+        if [ -w "$file" ]; then echo 0 >"$file"; fi
+    done
+fi
+exit 0

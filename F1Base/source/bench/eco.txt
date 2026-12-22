@@ -1,0 +1,11 @@
+PASS Cedar 18 cases, parser branch, sleep duration and control returned intact
+PASS all UBI / UBIFS CRC, unmodified outside player payloads + CRC, independent extraction. Player A12BDF94.
+PASS calibration entry, 3 sliders, save/revert/reset, Eco, return
+PASS 64-bit time rollover, live toggle, EOF, retry, allocation failure, wrong size, stop and ownership
+PASS 120 fps input, 60/15 fps presentation ceiling (model clock)
+PASS full suite
+PASS independent extraction, original automatic sizing outside 256 KiB - 32 MiB
+PASS bounded attempts, resets on next clip 32
+PASS no retry during shutdown, live decoder, parser, memory adapter or active playback
+PASS bounded attempts, resets on next clip 64
+PASS bounded attempts, resets on next clip 0

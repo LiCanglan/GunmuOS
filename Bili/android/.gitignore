@@ -1,0 +1,5 @@
+build/
+tools/
+*.p12
+*.jks
+*.xml.bak

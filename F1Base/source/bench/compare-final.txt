@@ -1,0 +1,14 @@
+Compiling reference and port
+PASS ARM build of all 8 vdec modules, 300 frame rational deadline, stall and dual RAM
+video 1 664 samples
+video 2 1004 samples
+video 3 1205 samples
+video 4 613 samples
+video 5 399 samples
+video 6 960 samples
+video 7 885 samples
+video 8 1511 samples
+video 9 1140 samples
+video 10 750 samples
+PASS ARM slice headers 300 identical, multiple-slice samples in subset 0 ARM instructions approx 2195084 1992787
+PASS ARM pread simulation all packets 9131 byte identical, old/new reads 9131 1221 error and bounds

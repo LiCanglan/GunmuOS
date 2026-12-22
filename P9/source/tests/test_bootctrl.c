@@ -1,0 +1,176 @@
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "bootctrl.h"
+#include "epass_fw_header.h"
+#include "gm_panel.h"
+#include "syscfg.h"
+
+static void test_bootctrl_pingpong_and_rollback(void)
+{
+    epass_bootctrl_t a, b, cur;
+    int bank = -99;
+
+    /* 1. Both empty -> defaults to Slot A */
+    memset(&a, 0xFF, sizeof(a));
+    memset(&b, 0xFF, sizeof(b));
+    assert(!bootctrl_select(&a, &b, &cur, &bank));
+    assert(bank == -1);
+    assert(cur.active_slot == 0U && cur.confirmed_slot == 0U && cur.trial_pending == 0U);
+
+    /* 2. Prepare OTA trial into Slot B with 3 tries */
+    bootctrl_prepare_trial(&cur, 1U, 3U, 0x12345678UL);
+    int wbank = bootctrl_seal_next(&cur);
+    assert(wbank == 1);
+    b = cur;
+    assert(bootctrl_select(&a, &b, &cur, &bank));
+    assert(bank == 1);
+    assert(cur.active_slot == 1U && cur.trial_pending == 1U && cur.tries_left == 3U);
+
+    /* 3. Simulate 3 failed boots (never confirmed) -> 4th boot auto-rolls back to Slot A! */
+    for (int attempt = 1; attempt <= 3; attempt++) {
+        uint8_t slot = 99;
+        bool need_w = false, rb = false;
+        bootctrl_decide_boot(&cur, &slot, &need_w, &rb);
+        assert(slot == 1U);
+        assert(need_w == true);
+        assert(rb == false);
+        assert(cur.tries_left == (uint8_t)(3 - attempt));
+        wbank = bootctrl_seal_next(&cur);
+        if (wbank == 0) a = cur; else b = cur;
+        assert(bootctrl_select(&a, &b, &cur, &bank));
+        assert(bank == wbank);
+    }
+
+    /* 4th boot: tries_left == 0 -> AUTO-ROLLBACK to Slot A! */
+    uint8_t slot = 99;
+    bool need_w = false, rb = false;
+    bootctrl_decide_boot(&cur, &slot, &need_w, &rb);
+    assert(slot == 0U);
+    assert(need_w == true);
+    assert(rb == true);
+    assert(cur.active_slot == 0U && cur.trial_pending == 0U && cur.rollback_count == 1U);
+
+    /* 4. Simulate successful OTA trial into Slot B -> confirmed healthy */
+    bootctrl_prepare_trial(&cur, 1U, 3U, 0xAABBCCDDUL);
+    bootctrl_decide_boot(&cur, &slot, &need_w, &rb);
+    assert(slot == 1U && !rb && cur.tries_left == 2U);
+    assert(bootctrl_confirm(&cur, 1U));
+    assert(cur.confirmed_slot == 1U && cur.active_slot == 1U && cur.trial_pending == 0U);
+    /* Second confirm is a no-op */
+    assert(!bootctrl_confirm(&cur, 1U));
+}
+
+static void test_epfw_and_epu_soc_isolation(void)
+{
+    /* Valid F1C200s EPFW v2 header */
+    epass_fw_hdr_t h_f1c;
+    memset(&h_f1c, 0, sizeof(h_f1c));
+    h_f1c.magic = EPASS_FW_MAGIC;
+    h_f1c.version = EPASS_FW_VERSION;
+    h_f1c.payload_len = 512000U;
+    h_f1c.load_addr = EPASS_FW_LOAD_ADDR;
+    h_f1c.entry_addr = EPASS_FW_LOAD_ADDR;
+    h_f1c.payload_crc = 0xDEADBEEFUL;
+    h_f1c.soc_id = EPASS_SOC_SUNIV_F1C200S;
+    strcpy(h_f1c.build_tag, "F1C200s-Test");
+    h_f1c.header_crc = bootctrl_crc32(&h_f1c, sizeof(h_f1c));
+
+    assert(epfw_header_is_valid(&h_f1c, EPASS_SOC_SUNIV_F1C200S));
+    assert(epfw_header_is_valid(&h_f1c, EPASS_SOC_ANY_F1C));
+    /* Must strictly reject D1s! */
+    assert(!epfw_header_is_valid(&h_f1c, EPASS_SOC_SUN20I_D1S));
+
+    /* D1s EPFW v2 header must be rejected on F1C200s! */
+    epass_fw_hdr_t h_d1s = h_f1c;
+    h_d1s.soc_id = EPASS_SOC_SUN20I_D1S;
+    h_d1s.header_crc = 0U;
+    h_d1s.header_crc = bootctrl_crc32(&h_d1s, sizeof(h_d1s));
+    assert(epfw_header_is_valid(&h_d1s, EPASS_SOC_SUN20I_D1S));
+    assert(!epfw_header_is_valid(&h_d1s, EPASS_SOC_SUNIV_F1C200S));
+
+    /* Multi-SoC Universal EPU header containing both F1C200s and D1s */
+    epass_epu_hdr_t epu;
+    memset(&epu, 0, sizeof(epu));
+    epu.magic = EPASS_EPU_MAGIC;
+    epu.version = EPASS_EPU_VERSION;
+    epu.entry_count = 2U;
+    strcpy(epu.release_tag, "Next-Universal-v1");
+    epu.entries[0].soc_id = EPASS_SOC_SUNIV_F1C200S;
+    epu.entries[0].arch_flags = 0U;
+    epu.entries[0].epfw_offset = 256U;
+    epu.entries[0].epfw_size = 100000U;
+    epu.entries[1].soc_id = EPASS_SOC_SUN20I_D1S;
+    epu.entries[1].arch_flags = 1U;
+    epu.entries[1].epfw_offset = 100352U;
+    epu.entries[1].epfw_size = 120000U;
+    epu.header_crc = bootctrl_crc32(&epu, sizeof(epu));
+
+    assert(epu_header_is_valid(&epu));
+    const epass_epu_entry_t *e_f1c = epu_find_soc_entry(&epu, EPASS_SOC_SUNIV_F1C200S);
+    const epass_epu_entry_t *e_d1s = epu_find_soc_entry(&epu, EPASS_SOC_SUN20I_D1S);
+    assert(e_f1c && e_f1c->epfw_offset == 256U && e_f1c->arch_flags == 0U);
+    assert(e_d1s && e_d1s->epfw_offset == 100352U && e_d1s->arch_flags == 1U);
+    assert(epu_find_soc_entry(&epu, 0x00999901UL) == NULL);
+
+    /* Boot handoff CRC verification */
+    epass_boot_handoff_t ho;
+    memset(&ho, 0, sizeof(ho));
+    ho.booted_slot = 1U;
+    ho.boot_source = EPASS_BOOT_SRC_NAND_B;
+    ho.was_trial = 1U;
+    ho.dram_mib = 64U;
+    ho.soc_id = EPASS_SOC_SUNIV_F1C200S;
+    boot_handoff_seal(&ho);
+    assert(boot_handoff_is_valid(&ho));
+    ho.booted_slot = 0U;
+    assert(!boot_handoff_is_valid(&ho));
+
+    /* syscfg hw_configured default & layout sanity */
+    syscfg_data_t cfg;
+    syscfg_defaults(&cfg);
+    assert(cfg.hw_configured == 1U && cfg.board_rev==EPASS_BOARD_REV_0_3 && cfg.screen_type==EPASS_SCREEN_HSD && cfg.onboarding_done == 1U);
+
+    assert(cfg.swap_br==1);
+    for(unsigned i=0;i<3;i++) {
+        syscfg_defaults(&cfg);
+        gm_panel_resolve(&cfg,GM_A21_FACTORY|i);
+        assert(cfg.screen_type==i && cfg.swap_br==(i!=2));
+        assert(gm_panel_next(cfg.board_rev,i)==(i+1)%3);
+        cfg.seq=1;
+        cfg.swap_br=1U-(i!=2);
+        gm_panel_resolve(&cfg,GM_A21_FACTORY|((i+1)%3));
+        assert(cfg.screen_type==i && cfg.swap_br==(i!=2));
+        cfg.reserved[7]=GM_A21_STAMP; cfg.reserved[8]=i;
+        cfg.swap_br=1U-(i!=2);
+        gm_panel_resolve(&cfg,0);
+        assert(cfg.swap_br!=(i!=2));
+        unsigned char txt[]={0xef,0xbb,0xbf,'1'+i,13,10};
+        assert(gm_panel_file_value(txt,6)==(int)i);
+    }
+    assert(gm_panel_file_value((const unsigned char*)"0",1)<0);
+    assert(gm_panel_file_value((const unsigned char*)"23",2)<0);
+    assert(gm_panel_file_value((const unsigned char*)"4",1)<0);
+    assert(gm_panel_file_value(NULL,0)<0);
+    syscfg_defaults(&cfg);
+    gm_panel_resolve(&cfg,GM_A21_FACTORY|7);
+    assert(cfg.screen_type==EPASS_SCREEN_HSD && cfg.swap_br);
+
+    /* One-shot Standalone Bootloader request & consumption */
+    epass_bootctrl_t bc;
+    bootctrl_init_default(&bc);
+    assert(!bootctrl_consume_bootloader_request(&bc));
+    bootctrl_request_bootloader(&bc);
+    (void)bootctrl_seal_next(&bc);
+    assert(bootctrl_is_valid(&bc));
+    assert(bootctrl_consume_bootloader_request(&bc));
+    assert(!bootctrl_consume_bootloader_request(&bc));
+}
+
+int main(void)
+{
+    test_bootctrl_pingpong_and_rollback();
+    test_epfw_and_epu_soc_isolation();
+    printf("test_bootctrl: ALL PASSED\n");
+    return 0;
+}

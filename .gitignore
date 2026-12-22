@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.p12
+*.jks
+*.pfx
+.session
+.env
+*.changes
+nand.bin
+*.log
+.venv/

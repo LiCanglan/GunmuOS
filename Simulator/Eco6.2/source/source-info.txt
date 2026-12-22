@@ -1,0 +1,51 @@
+﻿EPASS Eco 6.2 模拟器源码
+
+Windows x64，Python 3.12。以下命令均在此目录中运行。
+
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe main.py
+
+验证操作、素材、屏幕校准、字库和动画
+.\.venv\Scripts\python.exe verify.py
+.\.venv\Scripts\python.exe verify_media.py
+.\.venv\Scripts\python.exe verify_terminal.py
+
+也可运行 EPASS-Eco6.2.exe --self-check --media-check --terminal-check。自动测试在临时目录中运行，结果位于程序旁的「自检」目录。帧率统计测量 Tk 接收的帧，按秒记录，受电脑负载影响。
+
+
+打包使用 build-simulator.ps1，生成 dist\EPASS-Eco6.2.exe。将「我的视频」模板、说明文件、rom\font 下的许可证和版权声明一起复制到程序旁。程序首次启动会创建 Electric Pass\assets 和 Electric Pass\app\dispimg。
+
+boot.py      终端字符显示、内存提示和冷启动/程序重启流程
+rom\memcheck 原机 /bin/memcheck
+rom\profile  原机 /root/.profile
+rom\console.txt   精简模拟的早期内核和服务输出
+rom\vga8x16.bin   从随附固件的内核提取的点阵字库
+rom\fallback      原机的空素材缺省画面
+scanner.py   ARM 素材扫描程序所需的只读文件接口
+library.py   装载 assets 与 sd\assets 并输出 app\asset.log
+device.py / host.py / sim.py / inline.py    ARM 运行、按键、界面和设备接口
+overlay.py / rom\res    原机干员信息层、动态装饰及虚拟双缓冲
+media.py / main.py / panel.py / keys.py     视频、窗口、左侧四个操作键及仅标示位置的第五颗 FEL 键
+eco.elf      附带的 Eco 5 播放器二进制程序，CRC32 为 668DB5CC
+
+原机脚本仅供阅读和提取显示文字，不在电脑上执行。此包包含模拟器的源码，播放器本体以已编译的 ARM 程序提供。请在「Electric Pass」内添加个人素材。「素材」目录仅为回归测试样例。
+终端版改动
+terminal.py  360 × 640 主菜单、干员档案、文件、设备、设置和扩列图，按时间插值。缓存上限 12 张 322 × 74 卡片、9 张 78 × 78 头像。按每像素 4 字节计算，两类像素合计不超过 1.31 MiB，不含视频、字库、帧缓冲或模拟器进程开销。
+display.py   独立校准设置、锐度滤镜、亮度和色彩查找表。默认值不处理像素。
+glyphs.py    Windows 字体和按页映射的点阵后备字库，包含基本汉字区及扩展 A 区共 27,584 个码位。rom\font 含字库、声明及许可。
+build_glyphs.py  可选的字库重建工具。将 GNU Unifont 16.0.04 的 unifont_all-16.0.04.hex.gz 另存为 unifont.hex.gz 后运行。正常构建不需重建字库。
+media.py     独立解码线程，只向显示端发布最近的完成帧，遮挡时暂停播放时钟。
+host.py      原 ARM 程序处理按键、焦点、选择、播放和设置。停用重复的 LVGL 绘制和头像读取。额外插入校准入口，设置单独存入 display.json。
+boot.py      原机启动流程和三秒等待期间的认证画面。应用版本读取自 eco.elf，档案数量来自扫描结果。
+verify_terminal.py  六套测试素材，普通模式下持续按住 2，使用默认校准和三项均调到 +2 各测五秒。
+
+Windows 模拟器沿用 Eco 5 的按键与素材解析内核，随附的 eco.elf 未改动。真机 Eco 6.1 的 ARM 改动另见 Eco6.1-tools.zip。电脑帧率不能推算 ARM926EJ-S 上的绘制耗时、视频解码负载和液晶刷新率。
+
+terminal.py 中的 power_level 将 Windows 电池电量映射为 10 格。power_meter 缓存 88 × 15 像素的斜杠和闪电，不依赖系统字形。自动测试覆盖全部格数和无电池状态。
+
+性能估算及复核
+board.py 负责调度和 FPS 统计。CPU_HZ 来自启动配置，CPI 与 CPU_SHARE 为估计值，可用实物采样重新标定。media.py 在发布视频画面时按解码和滤镜估计耗时限速。main.py 以同一预算调度前台画面，绘制间隔取各项约束中的最大值。窗口反馈、按键高亮和 FPS 的更新不计入屏幕提交数。
+性能说明.txt 写明了固件版本、数据和适用范围。profiling/profile_ui.json 为复现用参考记录。
+把 profiling 里的 profile_ui.py 放入与本机固件匹配的 Eco6.1-tools 构建目录，在按 README.md 生成 eco6.elf 和 symbols.json 后运行即可复测。滤镜计数来自同一个目录的 test_color.py。
+profile_spl.py 需要已安装 unicorn 的 Python 环境。将环境变量 FWROOT 设为原始安装包目录，脚本仅在内存中运行给定版本的 SPL 时钟计算过程，不连接设备。
