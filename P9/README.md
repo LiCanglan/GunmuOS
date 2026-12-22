@@ -6,16 +6,16 @@
 
 | 下载 | 大小 |
 |---|---:|
-| [完整包，含滚木刷写器、板载固件、TF 镜像及滚木网络](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.3/GunmuOS-7-P9P-GN2-Net1.3-Release.zip) | 39.33 MiB |
-| [瀚彩 HSD 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/GunmuOS-7-P9P-GN2-HSD.zip) | 4.61 MiB |
-| [老王 WANG 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/GunmuOS-7-P9P-GN2-WANG.zip) | 4.61 MiB |
-| [京东方 BOE 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/GunmuOS-7-P9P-GN2-BOE.zip) | 4.61 MiB |
-| [滚木网络 Windows x64](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.3/GunmuNet-1.3-Windows-x64.zip) | 2.46 MiB |
+| [完整包，含滚木刷写器、板载固件、TF 镜像及滚木网络](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuOS-7-P9P-GN2-Net1.4-Release.zip) | 39.33 MiB |
+| [瀚彩 HSD 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuOS-7-P9P-GN2-HSD.zip) | 4.61 MiB |
+| [老王 WANG 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuOS-7-P9P-GN2-WANG.zip) | 4.61 MiB |
+| [京东方 BOE 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuOS-7-P9P-GN2-BOE.zip) | 4.61 MiB |
+| [滚木网络 Windows x64](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuNet-1.4-Windows-x64.zip) | 2.46 MiB |
 | [两套固件、刷写器及旧版网络源码](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) | 218.79 MiB |
 
 [校验清单](SHA256SUMS.txt) · [构建说明和上游来源](../BUILD.md) · [刷写器](../LX7/desktop) · [滚木网络](../LX7/driver) · [副屏源码](../LX7/cast)
 
-完整包已包含[滚木网络 1.3](../Network/README.md) 和可选虚拟显示驱动。已有 GN2 副屏 1.1.1 可单独更新电脑端。[新版网络源码](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.3/GunmuNet-1.3-Source.zip) · [应用开发标准](../SDK/README.md)
+完整包已包含[滚木网络 1.4](../Network/README.md) 和可选虚拟显示驱动。仅修复旧插件 1.1.1 的硬解可单独更新电脑端。启用垂直同步需更新固件和插件。[网络、刷写器与板端更新源码](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuNet-1.4-Source.zip) · [应用开发标准](../SDK/README.md)
 
 ## 安装与升级
 
@@ -23,10 +23,10 @@
 2. 同系列且板载分区兼容时，可将对应屏幕 OTA 中的 EPU 放进内置盘 update 目录，从「应用 → 系统维护」更新。OTA 不能代替首次安装。TF 版请用完整包制卡。
 3. FEL 模式下只连接一台待刷设备。全新烧录、批量预配置会清空板载盘，制卡会覆盖目标卡。「保留素材升级」仅适用于兼容分区。RAM 模式显示任务已发送后仍需供电，以设备完成校验并启动为准。
 
-## USB 副屏投屏 1.1.1
+## USB 副屏投屏 1.1.2
 
 1. 更新对应的 GN2 固件。旧版 GN2 与新版的系统版本号可能相同。
-2. 打开新包里的 `GunmuFlash.exe`，将通行证 USB 模式设为设备管理 WebUSB，在应用商店选择应用所在的板载盘或 TF 卡，安装「USB 副屏投屏」1.1.1。旧用户也需要更新插件。
+2. 打开新包里的 `GunmuFlash.exe`，将通行证 USB 模式设为设备管理 WebUSB，在应用商店选择应用所在的板载盘或 TF 卡，安装「USB 副屏投屏」1.1.2。旧用户也需要更新插件。
 3. 在 Windows x64 上运行 `GunmuNet-Setup.exe`，按提示安装或更新。程序使用系统 WinUSB，经确认后为当前用户设置登录自启，再次运行安装程序可卸载。安装程序未签名。
 4. 关闭占用设备的网页和旧版网络桥，打开通行证上的「USB 副屏投屏」，用数据线连接电脑，在电脑确认后等待画面自动出现。按 4 退出投屏。
 

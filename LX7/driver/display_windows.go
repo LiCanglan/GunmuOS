@@ -35,14 +35,32 @@ func readPrefs() preferences {
 	return p
 }
 func settings() {
+	h, exists := create("GunmuSettings14")
+	if h == 0 {
+		return
+	}
+	defer syscall.CloseHandle(h)
+	if exists {
+		title, _ := syscall.UTF16PtrFromString("滚木网络 · 显示来源与分辨率")
+		if w, _, _ := modUser32.NewProc("FindWindowW").Call(0, uintptr(unsafe.Pointer(title))); w != 0 {
+			menuProc("ShowWindow", w, 9)
+			menuProc("SetForegroundWindow", w)
+		}
+		return
+	}
+	before := readPrefs()
 	file := filepath.Join(exeDir(), "settings.ps1")
 	if err := os.WriteFile(file, append([]byte{239, 187, 191}, panel...), 0600); err != nil {
 		ask(err.Error(), 16)
 		return
 	}
 	cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-STA", "-File", file)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	if err := cmd.Run(); err != nil {
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000}
+	if err := cmd.Run(); err == nil {
+		if before != readPrefs() {
+			refreshEncoder.Add(1)
+		}
+	} else {
 		ask("无法打开投屏设置。请检查 Windows PowerShell 执行策略。", 16)
 	}
 }

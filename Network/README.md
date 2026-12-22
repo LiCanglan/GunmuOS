@@ -1,11 +1,12 @@
-# 滚木网络 1.3 · Windows x64
+# 滚木网络 1.4 · Windows x64
 
-[独立安装包](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.3/GunmuNet-1.3-Windows-x64.zip) · [源码包](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.3/GunmuNet-1.3-Source.zip) · [校验清单](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.3/SHA256SUMS.txt) · [程序源码](../LX7/driver)
+[独立安装包](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuNet-1.4-Windows-x64.zip) · [源码包](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/GunmuNet-1.4-Source.zip) · [校验清单](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4/SHA256SUMS.txt) · [程序源码](../LX7/driver)
 
 支持 LX7P 和 P9P GN2 的 USB 副屏、电脑性能监控、拓竹副屏与滚木哔哩哔哩网络桥。无需安装刷写器。独立源码包在 Net 目录按 [Go 构建说明](../BUILD.md) 编译。可选显示驱动的签名二进制在 Windows 安装包内。
 
-
-已使用 GN2 副屏 1.1.1 的 LX7P 和 P9P 无需重刷。已有滚木虚拟屏的电脑只需更新后台。
+支持 LX7P / P9P GN2。旧插件 1.1.1 可单独更新电脑端以兼容硬解。使用垂直同步须升级对应系统固件并在新版刷写器的应用商店更新 USB 副屏投屏至 1.1.2。按 3 切换投屏状态栏，按 4 退出。
+安装或更新时可选择创建桌面快捷方式。双击快捷方式启动后台，后台已运行时打开显示设置。托盘图标可能在 Windows 的隐藏图标区内。支持任务栏重建时自动恢复。
+本次升级保留原码率和帧率。目标码率控制平均发送速度，允许短时突发。画面复杂且码率较低时会降低帧率。
 
 1. 退出通行证投屏，完整解压后运行 GunmuNet-Setup.exe。已有滚木网络时选“是”更新。“否”会卸载原后台。
 2. 首次使用独立桌面时，右键 DisplayDriver.ps1 选择“使用 PowerShell 运行”，按提示确认管理员权限。安装可能短暂闪屏。安装后重新启动滚木网络。已有其他 MttVDD 的电脑请先核对驱动归属。后台只管理本工具用 Gunmu.id 登记的虚拟屏，请保留实体屏为主屏。

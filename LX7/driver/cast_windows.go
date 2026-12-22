@@ -688,6 +688,7 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 			pref = readPrefs()
 			frameDur = time.Second / time.Duration(pref.FPS)
 			wireTime = time.Now()
+			nextFrame = wireTime
 		}
 		t0 := time.Now()
 		select {
@@ -777,10 +778,7 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 			}
 			statBytes += uint64(len(payload))
 			if !keyframe {
-				if wireTime.Before(t0) {
-					wireTime = t0
-				}
-				wireTime = wireTime.Add(time.Duration(len(payload)) * 8 * time.Millisecond / time.Duration(pref.Kbps))
+				wireTime = chargeBytes(wireTime, t0, len(payload), pref.Kbps)
 			}
 		}
 
@@ -795,7 +793,7 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 		if dt := time.Since(statT0); dt >= time.Second {
 			c.mu.Lock()
 			c.fps = float64(statFrames) / dt.Seconds()
-			c.kbps = uint32(float64(statBytes) / 1024.0 / dt.Seconds())
+			c.kbps = uint32(float64(statBytes) * 8 / 1000.0 / dt.Seconds())
 			c.mu.Unlock()
 			statFrames = 0
 			statBytes = 0
@@ -812,18 +810,9 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 		if end := wireTime.Add(-50 * time.Millisecond); nextFrame.Before(end) {
 			nextFrame = end
 		}
-		if nextFrame.After(time.Now().Add(120 * time.Millisecond)) {
-			nextFrame = time.Now().Add(120 * time.Millisecond)
-			wireTime = nextFrame
+		if !waitBudget(conn, stopCh, nextFrame, rev) {
+			return
 		}
-		if delay := time.Until(nextFrame); delay > 0 {
-			select {
-			case <-stopCh:
-				return
-			case <-time.After(delay):
-			}
-		}
-
 	}
 }
 
@@ -877,6 +866,7 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 	statT0 := time.Now()
 	started := statT0
 	nextTick := time.Now()
+	wire := nextTick
 
 	for {
 		select {
@@ -907,6 +897,7 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 			setStatus("显示布局已变化，请重新打开副屏")
 			return nil
 		}
+		captureAt := time.Now()
 		capObj.Grab(src, showCur)
 		flushCapture.Call()
 		au, err := enc.EncodeBGRA(capObj.bits)
@@ -927,6 +918,7 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 			}
 			statFrames++
 			statBytes += uint64(CastHdrSize + len(au))
+			wire = chargeBytes(wire, captureAt, len(packet), bitrateK)
 			c.mu.Lock()
 			c.frames++
 			c.mu.Unlock()
@@ -935,7 +927,7 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 		if dt := time.Since(statT0); dt >= time.Second {
 			c.mu.Lock()
 			c.fps = float64(statFrames) / dt.Seconds()
-			c.kbps = uint32(float64(statBytes) / 1024.0 / dt.Seconds())
+			c.kbps = uint32(float64(statBytes) * 8 / 1000.0 / dt.Seconds())
 			c.mu.Unlock()
 			statFrames = 0
 			statBytes = 0
@@ -946,10 +938,14 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 		}
 
 		nextTick = nextTick.Add(frameDur)
-		if sleep := time.Until(nextTick); sleep > 0 {
-			time.Sleep(sleep)
-		} else if sleep < -frameDur*3 {
-			nextTick = time.Now()
+		if nextTick.Before(captureAt.Add(-frameDur)) {
+			nextTick = captureAt.Add(frameDur)
+		}
+		if deadline := wire.Add(-50 * time.Millisecond); deadline.After(nextTick) {
+			nextTick = deadline
+		}
+		if !waitBudget(conn, stopCh, nextTick, rev) {
+			return nil
 		}
 	}
 }
@@ -1066,7 +1062,7 @@ func (c *CastService) runH264Loop(conn net.Conn, ffmpegPath string, stopCh chan 
 			if dt := time.Since(statT0); dt >= time.Second {
 				c.mu.Lock()
 				c.fps = float64(statFrames) / dt.Seconds()
-				c.kbps = uint32(float64(statBytes) / 1024.0 / dt.Seconds())
+				c.kbps = uint32(float64(statBytes) * 8 / 1000.0 / dt.Seconds())
 				c.mu.Unlock()
 				statFrames = 0
 				statBytes = 0
@@ -1155,3 +1151,34 @@ func (c *CastService) runH264Loop(conn net.Conn, ffmpegPath string, stopCh chan 
 
 // Keep binary import used cleanly
 var _ = binary.LittleEndian
+
+// Charge encoded bytes, not uncompressed pixels. Allow 50 ms of burst.
+// Throttle before acquiring the next picture, never drop a live reference frame.
+func chargeBytes(wire, now time.Time, n, kbps int) time.Time {
+	if wire.Before(now) {
+		wire = now
+	}
+	return wire.Add(time.Duration(n) * 8 * time.Millisecond / time.Duration(kbps))
+}
+func waitBudget(conn net.Conn, stop <-chan struct{}, due time.Time, rev uint64) bool {
+	last := time.Now()
+	for refreshEncoder.Load() == rev {
+		left := time.Until(due)
+		if left <= 0 {
+			return true
+		}
+		select {
+		case <-stop:
+			return false
+		case <-time.After(min(left, 50*time.Millisecond)):
+		}
+		if time.Since(last) > 500*time.Millisecond {
+			hdr := EncodeCastHeader(CastFmtPing, 0, 360, 640, 0, 0)
+			if _, err := conn.Write(hdr[:]); err != nil {
+				return false
+			}
+			last = time.Now()
+		}
+	}
+	return true
+}

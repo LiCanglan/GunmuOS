@@ -6,10 +6,14 @@ $path=Join-Path $PSScriptRoot 'cast.json'
 $p=@{Mode='auto';Size='auto';FPS=60;Kbps=3500;Cursor=$true;Tiles=$false}
 if(Test-Path $path){$p=Get-Content $path -Raw -Encoding UTF8|ConvertFrom-Json}
 $f=New-Object Windows.Forms.Form
-$f.Text='滚木网络   /   USB 副屏'
+$f.Text='滚木网络 · 显示来源与分辨率'
 $f.ClientSize=New-Object Drawing.Size(454,455)
 $f.Font=New-Object Drawing.Font('Microsoft YaHei UI',10)
-$f.StartPosition='CenterScreen'
+$f.StartPosition='Manual'
+$area=[Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$f.Location=New-Object Drawing.Point(($area.X+[math]::Max(0,[int](($area.Width-$f.Width)/2))),($area.Y+[math]::Max(0,[int](($area.Height-$f.Height)/2))))
+$f.ShowInTaskbar=$true
+$f.Add_Shown({$f.TopMost=$true;$f.Activate();$f.BringToFront();$f.TopMost=$false})
 $f.FormBorderStyle='FixedDialog'
 $f.MaximizeBox=$false
 function New-Field($type,$text,$x,$y,$w,$h=32){
@@ -44,7 +48,7 @@ $tiles=New-Field CheckBox '仅用 RGB565 兼容模式' 165 210 260
 $tiles.Checked=$p.Tiles
 
 
-$null=New-Field Label 'auto 跟随屏幕方向。兼容模式按面板分辨率传输，动态码率允许短时突发。修改配置或显示器布局后，退出副屏再打开。
+$null=New-Field Label 'auto 跟随屏幕方向。兼容模式按面板分辨率传输，动态码率允许短时突发。码率和帧率立即生效。修改其他选项后，请重新打开副屏。
 
 Windows 显示设置中可选择扩展、排列和桌面分辨率。' 24 258 404 126
 $win=New-Field Button 'Windows 显示设置' 24 392 199 42
@@ -52,7 +56,9 @@ $win.Add_Click({Start-Process 'ms-settings:display'})
 $save=New-Field Button '保存设置' 239 392 187 42
 $save.Add_Click({
  $data=@{Mode=$keys[$mode.SelectedIndex];Size=$size.Text;FPS=[int]$fps.Text;Kbps=[int]$rate.Value;Cursor=$cursor.Checked;Tiles=$tiles.Checked}|ConvertTo-Json
- [IO.File]::WriteAllText($path,$data)
+ $temp=Join-Path $PSScriptRoot 'cast.new'
+ [IO.File]::WriteAllText($temp,$data)
+ [IO.File]::Copy($temp,$path,$true);[IO.File]::Delete($temp)
  $f.Close()
 })
 if($Check){Write-Output "$($mode.Text) $($size.Text) $($fps.Text) $($rate.Value)";return}

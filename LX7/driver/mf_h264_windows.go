@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"runtime"
 	"syscall"
@@ -57,15 +58,12 @@ var (
 
 	// ICodecAPI property GUIDs for ultra-low-latency baseline encoding
 	codecAPILowLatency       = guid{0x9C27891A, 0xED7A, 0x40E1, [8]byte{0x88, 0xE8, 0xB2, 0x27, 0x27, 0xA0, 0x24, 0xEE}}
-	codecAPIRateControl      = guid{0x1C0608E9, 0x370C, 0x4710, [8]byte{0x8A, 0x58, 0xCB, 0x61, 0x81, 0xC8, 0xFA, 0x07}}
+	codecAPIRateControl      = guid{0x1C0608E9, 0x370C, 0x4710, [8]byte{0x8A, 0x58, 0xCB, 0x61, 0x81, 0xC4, 0x24, 0x23}}
 	codecAPIBPicCount        = guid{0x8D390AAC, 0xDC5C, 0x4200, [8]byte{0xB5, 0x7F, 0x81, 0x4D, 0x04, 0xBA, 0xBA, 0xB2}}
 	codecAPICABACEnable      = guid{0xEE6CAD62, 0xD305, 0x4248, [8]byte{0xA5, 0x0E, 0xE1, 0xB2, 0x55, 0xF7, 0xCA, 0xF8}}
 	codecAPIGOPSize          = guid{0x95F31B26, 0x95A4, 0x41AA, [8]byte{0x93, 0x03, 0x24, 0x6A, 0x7F, 0xC6, 0xEE, 0xF1}}
 	codecAPIMeanBitRate      = guid{0xF7222374, 0x2144, 0x4815, [8]byte{0xB5, 0x50, 0xA3, 0x7F, 0x8E, 0x12, 0xEE, 0x52}}
-	codecAPIMaxBitRate       = guid{0xA4E74999, 0x5B1E, 0x4A0F, [8]byte{0x96, 0xF1, 0xB8, 0xAF, 0x67, 0x7E, 0x85, 0x5B}}
-	codecAPIQuality          = guid{0xFCBF57A3, 0x7EA5, 0x4B0C, [8]byte{0x96, 0x44, 0x69, 0xB4, 0x0C, 0x39, 0xC3, 0x91}}
-	codecAPIForceKeyFrame    = guid{0x2F3B1F27, 0x6D66, 0x4710, [8]byte{0x8C, 0x59, 0x43, 0x8B, 0x6E, 0x88, 0x87, 0xC5}}
-	codecAPINumWorkerThreads = guid{0xB0C8BF60, 0x16F7, 0x4951, [8]byte{0xA3, 0xB9, 0xA9, 0xE0, 0x04, 0x92, 0xC7, 0xA5}}
+	codecAPINumWorkerThreads = guid{0xB0C8BF60, 0x16F7, 0x4951, [8]byte{0xA3, 0x0B, 0x1D, 0xB1, 0x60, 0x92, 0x93, 0xD6}}
 )
 
 type variantWin struct {
@@ -193,21 +191,13 @@ func NewMFH264Encoder(w, h, fps, bitrateK int) (*MFH264Encoder, error) {
 			comCall(e.codecAPI, 9, uintptr(unsafe.Pointer(g)), uintptr(unsafe.Pointer(&vr)))
 		}
 		setBool(&codecAPILowLatency, true)
-		// PeakConstrainedVBR (1) gives dramatically sharper desktop text than tight CBR while respecting max bitrate!
-		setUI4(&codecAPIRateControl, 1)
+		// CBR keeps the target independent of quality presets.
+		setUI4(&codecAPIRateControl, 0)
 		setUI4(&codecAPIBPicCount, 0) // 0 B-frames -> zero reorder latency!
 		setBool(&codecAPICABACEnable, false)
 		// Long GOP (2s = 120 frames @ 60fps) saves I-frame overhead and boosts text PSNR by ~4 dB
 		setUI4(&codecAPIGOPSize, uint32(fps*2))
 		setUI4(&codecAPIMeanBitRate, uint32(bitrateK*1000))
-		setUI4(&codecAPIMaxBitRate, uint32(bitrateK*1500))
-		qual := uint32(85)
-		if bitrateK >= 12000 {
-			qual = 95
-		} else if bitrateK <= 4500 {
-			qual = 75
-		}
-		setUI4(&codecAPIQuality, qual)
 		setUI4(&codecAPINumWorkerThreads, 1) // single slice per frame for optimal Cedrus VE decode
 	}
 
@@ -436,5 +426,6 @@ func (e *MFH264Encoder) EncodeBGRA(bgra []byte) ([]byte, error) {
 	encoded := make([]byte, curLen)
 	copy(encoded, unsafe.Slice((*byte)(outPtr), curLen))
 	comCall(contig, 4) // Unlock
-	return encoded, nil
+	// 1.1.1 firmware counts an extra leading zero twice on 4-byte Annex B prefixes.
+	return bytes.ReplaceAll(encoded, []byte{0, 0, 0, 1}, []byte{0, 0, 1}), nil
 }

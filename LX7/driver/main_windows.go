@@ -64,6 +64,14 @@ func install() error {
 	}
 	dest := filepath.Join(home, "GunmuOS", "Network", "GunmuNet.exe")
 	if strings.EqualFold(self, dest) {
+		if waiting("GunmuNetRunning2") {
+			h, _ := create("GunmuOpenSettings14")
+			if h != 0 {
+				time.Sleep(850 * time.Millisecond)
+				syscall.CloseHandle(h)
+			}
+			return nil
+		}
 		return start(dest)
 	}
 	_, e = os.Stat(dest)
@@ -102,6 +110,9 @@ func install() error {
 		if e = os.Remove(dest); e != nil && !os.IsNotExist(e) {
 			return e
 		}
+		if err := shortcut(dest, true); err != nil {
+			ask(err.Error(), 16)
+		}
 		ask("滚木网络已卸载。", 0x40)
 		return nil
 	}
@@ -131,6 +142,11 @@ func install() error {
 	if e = k.SetStringValue("GunmuNet", "\""+dest+"\" --background"); e != nil {
 		return e
 	}
+	if ask("在桌面创建滚木网络快捷方式？已运行时双击可打开设置。", 0x24) == 6 {
+		if err := shortcut(dest, false); err != nil {
+			ask(err.Error(), 16)
+		}
+	}
 	if e = start(dest); e != nil {
 		return e
 	}
@@ -150,11 +166,16 @@ type icon struct {
 func tray() {
 	runtime.LockOSThread()
 	var i icon
-	notify := func(cmd uintptr) {
+	notify := func(cmd uintptr) bool {
 		copy(i.tip[:], syscall.StringToUTF16("滚木网络 · "+status.Load().(string)))
-		shell.NewProc("Shell_NotifyIconW").Call(cmd, uintptr(unsafe.Pointer(&i)))
+		ok, _, _ := shell.NewProc("Shell_NotifyIconW").Call(cmd, uintptr(unsafe.Pointer(&i)))
+		return ok != 0
 	}
 	last := ""
+	taskbarName, _ := syscall.UTF16PtrFromString("TaskbarCreated")
+	taskbar, _, _ := modUser32.NewProc("RegisterWindowMessageW").Call(uintptr(unsafe.Pointer(taskbarName)))
+	registered, opening := false, false
+	var nextCheck time.Time
 	user := func(n string, a ...uintptr) uintptr { r, _, _ := modUser32.NewProc(n).Call(a...); return r }
 	cls, _ := syscall.UTF16PtrFromString("STATIC")
 	hwnd, _, _ := modUser32.NewProc("CreateWindowExW").Call(0, uintptr(unsafe.Pointer(cls)), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
@@ -163,6 +184,10 @@ func tray() {
 	}
 	old := uintptr(0)
 	cb := syscall.NewCallback(func(w, msg, wp, lp uintptr) uintptr {
+		if taskbar != 0 && msg == taskbar {
+			registered = notify(0) || notify(1)
+			return 0
+		}
 		switch msg {
 		case 0x8001:
 			if lp == 0x202 {
@@ -178,9 +203,17 @@ func tray() {
 				user("PostQuitMessage", 0)
 				return 0
 			}
-			if s := status.Load().(string); last != s {
+			if show := waiting("GunmuOpenSettings14"); show != opening {
+				opening = show
+				if show {
+					go settings()
+					registered = notify(1) || notify(0)
+				}
+			}
+			if s := status.Load().(string); !registered || last != s || time.Now().After(nextCheck) {
 				last = s
-				notify(1)
+				nextCheck = time.Now().Add(15 * time.Second)
+				registered = notify(1) || notify(0)
 			}
 			return 0
 		}
@@ -196,7 +229,7 @@ func tray() {
 	i.flags = 7
 	i.callback = 0x8001
 	i.handle = user("LoadIconW", 0, 32516)
-	notify(0)
+	registered = notify(0)
 	defer notify(2)
 	user("SetTimer", hwnd, 1, 500, 0)
 	var msg [64]byte

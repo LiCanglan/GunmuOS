@@ -58,6 +58,7 @@ typedef struct {
     atomic_int           rot_override;  /* 0=auto, 1=force 0, 2=force 90, 3=force 270 */
     atomic_int           active_mode;
     atomic_int           tile_dirty;
+    uint32_t submitted_vsync;
     atomic_uint          fps_x10;
     atomic_uint          kbps;
     atomic_uint          frame_w;
@@ -211,8 +212,8 @@ static void cast_present_h264_slot(usb_cast_ctx_t *c, int slot, uint8_t flags)
     uint32_t disp_stride = c->cedrus.cap_stride;
     uint32_t disp_uv_off = c->cedrus.cap_uv_offset;
 
-    bool yflip = bsp_disp_get_yflip();
-    if (angle != 0 || yflip) {
+    /* The display driver handles panel Y flip once. */
+    if (angle != 0) {
         uint32_t out_w = (angle == 90 || angle == 270) ? c->cedrus.height : c->cedrus.width;
         uint32_t out_h = (angle == 90 || angle == 270) ? c->cedrus.width : c->cedrus.height;
         uint32_t r_stride = 0, r_uv = 0, r_sz = 0;
@@ -228,7 +229,7 @@ static void cast_present_h264_slot(usb_cast_ctx_t *c, int slot, uint8_t flags)
             void *dst = c->rot_bufs[c->rot_toggle & 1];
             c->rot_toggle ^= 1;
             if (bsp_cedrus_sdrot(src_buf, dst, c->cedrus.width, c->cedrus.height,
-                                 (uint32_t)angle, false, yflip && (angle == 0 || angle == 180)) == 0) {
+                                 (uint32_t)angle, false, false) == 0) {
                 disp_buf = (const uint8_t *)dst;
                 disp_w = out_w;
                 disp_h = out_h;
@@ -242,8 +243,16 @@ static void cast_present_h264_slot(usb_cast_ctx_t *c, int slot, uint8_t flags)
     uint32_t sh = c->scr_h ? c->scr_h : DISP_SAFE_HEIGHT;
     uint32_t dx = 0, dy = 0, dw = sw, dh = sh;
     cast_fit_rect(disp_w, disp_h, sw, sh, &dx, &dy, &dw, &dh);
-    bsp_disp_video_set_fb(disp_w, disp_h, dx, dy, dw, dh,
-                          disp_stride, disp_buf, disp_buf + disp_uv_off);
+    /* Keep the previous scanout pinned until a TCON edge. Only the UI
+       task consumes the VSync semaphore. Limit stalls if TCON stops. */
+    uint64_t until = bsp_timer_get_us64() + 25000U;
+    while (c->last_shown_slot >= 0 && c->submitted_vsync == bsp_disp_get_vsync_count() &&
+           bsp_timer_get_us64() < until && !atomic_load(&c->stop_req))
+        vTaskDelay(1);
+    if (bsp_disp_video_set_fb(disp_w, disp_h, dx, dy, dw, dh,
+                          disp_stride, disp_buf, disp_buf + disp_uv_off) != 0) return;
+    c->submitted_vsync = bsp_disp_get_vsync_count();
+    atomic_store(&c->active_mode, CAST_MODE_H264);
 
     if (c->last_shown_slot >= 0 && c->last_shown_slot != slot) {
         h264_dpb_set_on_screen(&c->dpb, c->last_shown_slot, false);
@@ -254,6 +263,31 @@ static void cast_present_h264_slot(usb_cast_ctx_t *c, int slot, uint8_t flags)
     uint8_t confirm[8];
     cast_proto_build_ctrl(confirm, 65, 1, atomic_load(&c->frames_total));
     net_cast_send_ctrl(confirm,sizeof confirm);
+}
+
+/* Locate the 01 byte itself. Never count the leading zero twice. */
+static bool cast_next_nal(const uint8_t *p, unsigned size, unsigned *pos, struct nalu *n)
+{
+    unsigned i=*pos, start=0;
+    while(i<size) {
+        if(i>=2 && p[i]==1 && !p[i-1] && !p[i-2]) {
+            if(start && i-2>start) {
+                unsigned end=i-2;
+                while(end>start && p[end-1]==0) --end;
+                if(end>start) {
+                    n->data=p+start; n->size=end-start;
+                    *pos=i-2;
+                    return true;
+                }
+            }
+            start=i+1;
+        }
+        ++i;
+    }
+    *pos=size;
+    if(!start || start>=size) return false;
+    n->data=p+start; n->size=size-start;
+    return true;
 }
 
 static void cast_decode_h264_au(usb_cast_ctx_t *c, const cast_frame_hdr_t *hdr,
@@ -273,7 +307,7 @@ static void cast_decode_h264_au(usb_cast_ctx_t *c, const cast_frame_hdr_t *hdr,
     uint64_t ts = 0;
     int slice_idx = 0;
 
-    while (nalu_next_annexb(payload, len, &cursor, &n)) {
+    while (cast_next_nal(payload, len, &cursor, &n)) {
         unsigned int t = nalu_h264_type(&n);
         if (t == H264_NAL_SPS || t == H264_NAL_PPS) {
             if (h264_parser_parse_param_nal(&c->parser, &n) == 0 && t == H264_NAL_SPS) {
@@ -378,7 +412,6 @@ static void cast_decode_h264_au(usb_cast_ctx_t *c, const cast_frame_hdr_t *hdr,
             printf("[cast] H264 live decode active: %ux%u slices=%d slot=%d\n",
                    (unsigned)hdr->width, (unsigned)hdr->height, slice_idx, out);
         }
-        atomic_store(&c->active_mode, CAST_MODE_H264);
         cast_present_h264_slot(c, out, hdr->flags);
     }
 }
@@ -499,6 +532,7 @@ static void cast_rx_task_entry(void *arg)
             cast_decode_tiles(c, &hdr, payload, hdr.payload_len, scratch, scratch_pix);
         }
 
+        if (hdr.fmt == CAST_FMT_H264 && c->last_shown_slot < 0) continue;
         stat_frames++;
         stat_bytes += CAST_HDR_SIZE + hdr.payload_len;
         atomic_fetch_add(&c->frames_total, 1U);
@@ -616,7 +650,7 @@ int app_usb_cast_main(void)
     if (!c) return -1;
 
     c->last_shown_slot = -1;
-    c->hud_visible = true;
+    c->hud_visible = false;
     atomic_store(&c->stop_req, 0);
     atomic_store(&c->rot_override, 0);
     atomic_store(&c->active_mode, CAST_MODE_IDLE);
@@ -729,8 +763,10 @@ int app_usb_cast_main(void)
             }
         }
 
+        uint32_t before = bsp_disp_get_vsync_count();
         lv_timer_handler();
-        vTaskDelay(pdMS_TO_TICKS(16));
+        if (before == bsp_disp_get_vsync_count() && !bsp_disp_wait_vsync(25U))
+            vTaskDelay(1);
     }
 
     /* Clean teardown */

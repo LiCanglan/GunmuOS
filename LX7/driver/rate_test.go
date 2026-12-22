@@ -37,9 +37,10 @@ func TestHardwareRate(t *testing.T) {
 		t.Fatal("not cast")
 	}
 	id, ch := le.Uint32(b[4:]), le.Uint32(b[12:])
-	for _, dim := range [][2]int{{640, 360}, {480, 270}, {320, 180}} {
+	for _, rate := range []int{1000, 3500, 6000} {
+		dim := [2]int{640, 360}
 		w, h := dim[0], dim[1]
-		enc, e := NewMFH264Encoder(w, h, 60, 3500)
+		enc, e := NewMFH264Encoder(w, h, 60, rate)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -47,24 +48,26 @@ func TestHardwareRate(t *testing.T) {
 		var stream []byte
 		start := time.Now()
 		next := start
+		wire := start
+		total := 0
 		raw, _ := os.ReadFile("probe.264")
 		aus := bytes.Split(raw, []byte{0, 0, 0, 1, 9})
 		n, acks := 0, 0
-		for time.Since(start) < 2*time.Second {
+		for time.Since(start) < 4*time.Second {
 			if time.Now().After(next) && len(stream) == 0 {
 				for y := 0; y < h; y++ {
 					for x := 0; x < w; x++ {
 						k := (y*w + x) * 4
-						px[k] = byte(x + n*2)
-						px[k+1] = byte(y)
-						px[k+2] = byte((x + n*5) / 45 * 40)
+						px[k] = byte((x + n*7) * (y/4 + 1) / 16)
+						px[k+1] = byte(x + y + n*12)
+						px[k+2] = byte((y - n*5) * ((x >> 5) + 1))
 					}
 				}
 				au, err := enc.EncodeBGRA(px)
 				if n == 0 && len(au) > 20 {
 					fmt.Printf("encoded %x\n", au[:20])
 				}
-				if os.Getenv("X264") == "1" {
+				if os.Getenv("X264") == "1" && len(aus) > 240 {
 					au = append([]byte{0, 0, 0, 1, 9}, aus[n%240+1]...)
 				}
 				if err != nil {
@@ -90,7 +93,12 @@ func TestHardwareRate(t *testing.T) {
 					stream = append(hd[:], au...)
 					n++
 				}
+				total += len(stream)
+				wire = chargeBytes(wire, time.Now(), len(stream), rate)
 				next = next.Add(time.Second / 60)
+				if deadline := wire.Add(-50 * time.Millisecond); next.Before(deadline) {
+					next = deadline
+				}
 				if time.Since(next) > time.Second/20 {
 					next = time.Now()
 				}
@@ -102,7 +110,7 @@ func TestHardwareRate(t *testing.T) {
 				t.Fatal("disconnect", e)
 			}
 			for j := 20; j+8 <= len(b); j += 8 {
-				if b[j+2] == 65 && b[j+3] > 0 {
+				if b[j+2] == 65 && b[j+3] == 1 {
 					acks++
 				}
 			}
@@ -110,7 +118,7 @@ func TestHardwareRate(t *testing.T) {
 				time.Sleep(time.Millisecond)
 			}
 		}
-		fmt.Println(w, h, "sent", n, "presented", acks, "fps", float64(acks)/time.Since(start).Seconds())
+		fmt.Println("target", rate, "wire kbps", total*8/4000, w, h, "sent", n, "presented", acks, "fps", float64(acks)/time.Since(start).Seconds())
 		enc.Close()
 		if os.Getenv("X264") == "1" || len(stream) != 0 {
 			break

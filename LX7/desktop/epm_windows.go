@@ -825,9 +825,9 @@ func (s *AppStoreService) InstallSelected(onProgress func(int, string, string), 
 			return
 		}
 		for _, app := range todo {
-			if app.Manifest.Slug == "usb_cast" && info.CastVer != "111" {
+			if app.Manifest.Slug == "usb_cast" && info.CastVer != "112" {
 				if onProgress != nil {
-					onProgress(0, "请先升级支持副屏 1.1.1 的 GN2 固件", "旧版固件无法加载新版 USB 副屏，请先完成固件更新。")
+					onProgress(0, "请先升级支持副屏 1.1.2 的 GN2 固件", "旧版固件无法加载新版 USB 副屏，请先完成固件更新。")
 				}
 				return
 			}

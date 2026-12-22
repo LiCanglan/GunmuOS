@@ -29,9 +29,11 @@ extern void bsp_cedrus_session_close(void);
 extern void bsp_cedrus_session_open(void);
 extern void bsp_cedrus_st12_layout(void);
 extern void bsp_disp_get_safe_size(void);
+extern void bsp_disp_get_vsync_count(void);
 extern void bsp_disp_get_yflip(void);
 extern void bsp_disp_video_enable(void);
 extern void bsp_disp_video_set_fb(void);
+extern void bsp_disp_wait_vsync(void);
 extern void bsp_dma_pool_alloc(void);
 extern void bsp_dma_pool_free(void);
 extern void bsp_lradc_read_raw(void);
@@ -304,9 +306,11 @@ const epapp_sym_t g_epapp_symtab[] = {
     { "bsp_cedrus_session_open", (const void *)&bsp_cedrus_session_open },
     { "bsp_cedrus_st12_layout", (const void *)&bsp_cedrus_st12_layout },
     { "bsp_disp_get_safe_size", (const void *)&bsp_disp_get_safe_size },
+    { "bsp_disp_get_vsync_count", (const void *)&bsp_disp_get_vsync_count },
     { "bsp_disp_get_yflip", (const void *)&bsp_disp_get_yflip },
     { "bsp_disp_video_enable", (const void *)&bsp_disp_video_enable },
     { "bsp_disp_video_set_fb", (const void *)&bsp_disp_video_set_fb },
+    { "bsp_disp_wait_vsync", (const void *)&bsp_disp_wait_vsync },
     { "bsp_dma_pool_alloc", (const void *)&bsp_dma_pool_alloc },
     { "bsp_dma_pool_free", (const void *)&bsp_dma_pool_free },
     { "bsp_lradc_read_raw", (const void *)&bsp_lradc_read_raw },

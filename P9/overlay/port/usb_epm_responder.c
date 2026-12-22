@@ -447,7 +447,7 @@ static void handle_devinfo(epm_responder_t *r, uint32_t req_id)
         { "kernel",           "FreeRTOS 11.3.3" },
         { "rootfs",           "NAME=\"ArkEPass FreeRTOS\"\nVERSION=\"Next-1.0\"\nID=epass-rtos\n" },
         { "app",              "Gunmu-P9P-EPAPP1-GMA11-GN2" },
-        { "cast_ver",         "111" },
+        { "cast_ver",         "112" },
         { "sd_mounted",       sd_mounted_buf },
         { "nand_total_bytes", nand_tot_buf },
         { "nand_free_bytes",  nand_free_buf },
