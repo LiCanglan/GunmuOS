@@ -59,3 +59,6 @@ const epass_epu_entry_t *epu_find_soc_entry(const epass_epu_hdr_t *hdr, uint32_t
 /* Boot handoff helpers (SPL writes @ 0x80003F00, FreeRTOS reads). */
 void     boot_handoff_seal(epass_boot_handoff_t *h);
 bool     boot_handoff_is_valid(const epass_boot_handoff_t *h);
+
+void ramflash_job_seal(epass_ramflash_job_t *j);
+bool ramflash_job_is_valid(const epass_ramflash_job_t *j);

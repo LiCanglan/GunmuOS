@@ -281,6 +281,8 @@ add_library(lwip_rtos STATIC
     ${LWIP_DIR}/src/core/tcp_out.c
     ${LWIP_DIR}/src/core/timeouts.c
     ${LWIP_DIR}/src/core/udp.c
+    ${LWIP_DIR}/src/core/ipv4/acd.c
+    ${LWIP_DIR}/src/core/ipv4/dhcp.c
     ${LWIP_DIR}/src/core/ipv4/etharp.c
     ${LWIP_DIR}/src/core/ipv4/icmp.c
     ${LWIP_DIR}/src/core/ipv4/ip4.c
@@ -301,6 +303,7 @@ add_library(cherryusb_rtos STATIC
     ${CUSB_DIR}/core/usbd_core.c
     ${CUSB_DIR}/port/musb/usb_dc_musb.c
     ${CUSB_DIR}/osal/usb_osal_freertos.c
+    ${CUSB_DIR}/class/cdc/usbd_cdc_ecm.c
     ${CUSB_DIR}/class/cdc/usbd_cdc_acm.c
     ${CUSB_DIR}/class/msc/usbd_msc.c
     ${CUSB_DIR}/class/wireless/usbd_rndis.c
@@ -467,6 +470,8 @@ target_link_libraries(epass_app_video_player PRIVATE lvgl epass_apps_platform)
 
 add_library(epass_apps_hal STATIC
     port/epass_apps/app_launcher_rtos.c
+    port/epass_apps/epapp_loader.c
+    port/epass_apps/epapp_symtab.c
 )
 target_include_directories(epass_apps_hal PRIVATE ${EPASS_APPS_COMMON_INC})
 target_compile_options(epass_apps_hal PRIVATE ${EPASS_APPS_COMMON_OPTS} -include ${CMAKE_CURRENT_SOURCE_DIR}/port/ffconf.h)
@@ -500,6 +505,10 @@ add_custom_target(epass_splash_blobs DEPENDS ${SPLASH_LOGO_ZLIB} ${SPLASH_DEFAUL
 
 add_executable(epass-rtos.elf
     gm/game_ports.c
+    gm/runtime.c
+    gm/net.c
+    gm/exports.S
+    gm/qrcodegen.c
     third_party/epass-applications/applications/common/epass_game/src/game_draw.c
     third_party/epass-applications/applications/game_2048/src/main.c
     third_party/epass-applications/applications/game_2048/src/logic.c
@@ -676,7 +685,9 @@ target_compile_options(epass-rtos.elf PRIVATE
     $<$<COMPILE_LANGUAGE:ASM>:-Wa,-I${CMAKE_CURRENT_SOURCE_DIR};-Wa,-I${CMAKE_CURRENT_BINARY_DIR}>
 )
 
-target_link_libraries(epass-rtos.elf PRIVATE lvgl freetype_rtos cherryusb_rtos lwip_rtos mpy_rtos epass_apps_hal m)
+target_link_libraries(epass-rtos.elf PRIVATE lvgl freetype_rtos cherryusb_rtos lwip_rtos mpy_rtos epass_apps_hal ${CMAKE_CURRENT_SOURCE_DIR}/../gm-net/libgmtls.a m)
+target_include_directories(epass-rtos.elf PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../gm-net ${CMAKE_CURRENT_SOURCE_DIR}/../gm-net/tls/include ${CMAKE_CURRENT_SOURCE_DIR}/../gm-net/jent)
+target_compile_definitions(epass-rtos.elf PRIVATE MBEDTLS_CONFIG_FILE="gm_tls.h")
 
 set_property(TARGET epass-rtos.elf APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/arch/arm926/epass_ram.ld)
 target_link_options(epass-rtos.elf PRIVATE

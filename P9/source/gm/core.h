@@ -82,7 +82,7 @@ typedef struct AppEntry {
 #define ICON_COUNT 8
 
 
-typedef struct {char title[48],note[260],icon[144],name[28],code[48];int intro,overlay;} Card;
+typedef struct {char title[256],note[260],icon[144],name[28],code[48];int intro,overlay;} Card;
 typedef struct {U scene,pos,edit,page,choice,mode,total,current,values[4],sd; Card cards[3];} GmView;
 extern GmView g;
 extern State gm_state;

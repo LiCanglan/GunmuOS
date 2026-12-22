@@ -13,8 +13,8 @@ var brands = []screenBrand{
 	{"BOE", "京东方 BOE", "3-BOE"},
 }
 
-const tfTag = "GunmuOS7-LX7-TF-"
-const bundleTag = "GunmuOS-7.0-LX7-"
+var tfTag = "GunmuOS7-" + edition + "-S-"
+var bundleTag = "GunmuOS-7-" + edition + "-"
 
 func brandFor(code string) (screenBrand, bool) {
 	for _, v := range brands {
@@ -38,7 +38,7 @@ func (b screenBrand) file(dir string, sd bool) string {
 	if sd {
 		ext = ".img.zip"
 	}
-	return filepath.Join(dir, "Screens", b.Folder, "GunmuOS-LX7-"+b.Code+ext)
+	return filepath.Join(dir, "Screens", b.Folder, "GunmuOS-"+edition+"-"+b.Code+ext)
 }
 func bundledFirmware(dir, code string) (*FirmwarePackage, error) {
 	b, ok := brandFor(code)
@@ -71,4 +71,23 @@ func bundledSD(dir, code string) (*SDImageInfo, error) {
 		return nil, fmt.Errorf("%s 的制卡镜像与屏幕不符，请重新解压完整刷写包", b.Name)
 	}
 	return img, nil
+}
+
+func screenID(code string) uint8 { return map[string]uint8{"WANG": 0, "HSD": 1, "BOE": 2}[code] }
+func turboOK(p *FirmwarePackage, opts FlashOptions) bool {
+	if p == nil || !p.IsEPU || len(p.Entries) != 1 {
+		return false
+	}
+	for _, b := range brands {
+		tag := bundleTag + b.Code
+		if p.ReleaseTag != tag {
+			continue
+		}
+		spl, bl, fw, e := p.ExtractForSoc(0x166300)
+		if e != nil || len(spl) == 0 || len(bl) <= 64 || len(fw) <= 64 || cstr(bl[32:64]) != "Bootloader-"+tag || cstr(fw[32:64]) != tag {
+			return false
+		}
+		return !opts.Preconfig || (opts.FactoryClean && opts.BoardRev == 1 && opts.ScreenType == screenID(b.Code) && opts.BootMode == rfjBootMainScreen)
+	}
+	return false
 }

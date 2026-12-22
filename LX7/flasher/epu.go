@@ -29,7 +29,63 @@ const (
 	sdFwOffset    = 128 * 512
 	sdBlOffset    = 20480 * 512
 	sdFatStartLba = 24576
+
+	// RAM-Assisted High-Speed FEL Flasher Job ("RFJ1", 64 bytes)
+	rfjMagic          = 0x314A4652 // "RFJ1"
+	rfjVersion        = 1
+	rfjEpuAddr        = 0x80008000
+	rfjJobAddr        = 0x80F00000
+	rfjBlLoadAddr     = 0x81008000
+	rfjFlagEraseAll   = 1 << 0
+	rfjFlagPreconfig  = 1 << 1
+	rfjFlagAutoReboot = 1 << 2
+	rfjBootHwWizard   = 0
+	rfjBootQuickStart = 1
+	rfjBootMainScreen = 2
 )
+
+type FlashOptions struct {
+	TurboRAM     bool
+	FactoryClean bool
+	Preconfig    bool
+	BoardRev     uint8 // 0=v0.2, 1=v0.3, 2=v0.5, 3=v0.6
+	ScreenType   uint8 // 0=laowu, 1=hsd, 2=boe, 3=boe_035, 4=hsd_nv3052, 5=hg4274
+	SwapBR       bool
+	BootMode     uint8 // 0=hw_wizard, 1=quick_start, 2=main_screen
+	Brightness   uint8 // 1..9
+}
+
+func BuildRamFlashJob(epuBytes []byte, opts FlashOptions) []byte {
+	buf := make([]byte, 64)
+	var flags uint32 = rfjFlagAutoReboot
+	if opts.FactoryClean {
+		flags |= rfjFlagEraseAll
+	}
+	if opts.Preconfig {
+		flags |= rfjFlagPreconfig
+	}
+	bright := opts.Brightness
+	if bright < 1 || bright > 9 {
+		bright = 6
+	}
+	var swap uint8
+	if opts.SwapBR {
+		swap = 1
+	}
+	binary.LittleEndian.PutUint32(buf[0:4], rfjMagic)
+	binary.LittleEndian.PutUint32(buf[4:8], rfjVersion)
+	binary.LittleEndian.PutUint32(buf[8:12], flags)
+	binary.LittleEndian.PutUint32(buf[12:16], rfjEpuAddr)
+	binary.LittleEndian.PutUint32(buf[16:20], uint32(len(epuBytes)))
+	binary.LittleEndian.PutUint32(buf[20:24], crc32.ChecksumIEEE(epuBytes))
+	buf[24] = opts.BoardRev
+	buf[25] = opts.ScreenType
+	buf[26] = swap
+	buf[27] = opts.BootMode
+	buf[28] = bright
+	binary.LittleEndian.PutUint32(buf[60:64], crc32.ChecksumIEEE(buf[0:60]))
+	return buf
+}
 
 type EpuEntry struct {
 	SocID      uint32
@@ -230,8 +286,8 @@ type SDImageInfo struct {
 	ZipEntry  string
 	SizeBytes int64
 	FWTag     string
-	BLTag     string
 	HasBL     bool
+	BLTag     string
 	Clusters  uint32
 }
 

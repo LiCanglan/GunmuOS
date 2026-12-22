@@ -32,6 +32,8 @@ bool usb_service_is_transfer_active(void);
  * Returns -1 on cable disconnect, +1 on cable replug, 0 steady. */
 int  usb_service_poll_frame_link(void);
 
+int usb_service_enter_temp_rndis(usb_svc_mode_t *);
+void usb_service_restore_temp_mode(usb_svc_mode_t);
 #ifdef __cplusplus
 }
 #endif

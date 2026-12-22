@@ -117,7 +117,7 @@ static void cmd_installed(cli_write_fn_t out,void *ctx)
         if (e) {
             cli_printf(out, ctx, "  [%d] %s - %s (%s)\n",
                        i, e->name, e->action > 0 ? "built-in" :
-                       e->action == APP_LINUX_ONLY ? "Linux required" :
+                       e->action == APP_GMA ? "GMA" : e->action == APP_LINUX_ONLY ? "Linux required" :
                        e->action < 0 ? "unavailable" : "MicroPython",
                        e->builtin_src ? "builtin" : e->script_path);
         }
@@ -767,6 +767,8 @@ void cli_shell_process_line(const char *line, cli_write_fn_t out, void *ctx)
     } else if (strcmp(argv[0], "mpy") == 0) {
         if (argc < 2 || strcmp(argv[1], "list") == 0) {
             cmd_installed(out,ctx);
+        } else if(!strcmp(argv[1],"reload")){
+            extern void ui_host_request_apps(void);ui_host_request_apps();cli_printf(out,ctx,"queued\n");
         } else if (strcmp(argv[1], "demo") == 0) {
             char *obuf = (char *)malloc(1024);
             if (!obuf) {
@@ -889,7 +891,32 @@ void cli_shell_process_line(const char *line, cli_write_fn_t out, void *ctx)
                 }
             }
             cmd_installed(out,ctx);
+        } else if(!strcmp(argv[1],"reload")){
+            extern void ui_host_request_apps(void);ui_host_request_apps();cli_printf(out,ctx,"queued\n");
         } else if (strcmp(argv[1], "run") == 0 && argc >= 3) {
+            for(int i=0;i<mpy_app_host_count();++i){
+                const mpy_app_entry_t *e=mpy_app_host_get(i);
+                if(!e||e->action!=APP_EPAPP)continue;
+                char tail[96];
+                if(snprintf(tail,sizeof tail,"/%s/app.epapp",argv[2])>=(int)sizeof tail)continue;
+                if(strstr(e->script_path,tail)){
+                    cli_printf(out,ctx,"EPAPP: %s\n",epass_apps_request_launch(EPASS_APP_GM_PLAY,e->script_path)?"queued":"busy");
+                    return;
+                }
+            }
+            if (!strcmp(argv[2],"gunmubili")||!strcmp(argv[2],"bilibili")){
+                for(int i=0;i<mpy_app_host_count();i++){
+                    const mpy_app_entry_t*e=mpy_app_host_get(i);
+                    if(e && e->action==APP_GMA && strstr(e->script_path,"/GunmuBili/main.gma")){
+                        char name[256];
+                        snprintf(name,sizeof name,"%s%s",argc>=4&&!strcmp(argv[3],"pc")?"@":"",e->script_path);
+                        cli_printf(out,ctx,"GunmuBili: %s\n",epass_apps_request_launch(EPASS_APP_GM_PLAY,name)?"queued":"busy");
+                        return;
+                    }
+                }
+                cli_printf(out,ctx,"GunmuBili not installed\n");
+                return;
+            }
             epass_app_id_t id = epass_apps_find_by_slug(argv[2]);
             if (id == EPASS_APP_NONE) {
                 cli_printf(out, ctx, "Unknown app '%s'. Try: app list\n", argv[2]);

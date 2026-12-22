@@ -36,6 +36,7 @@
 #define CONFIG_USBDEV_RNDIS_VENDOR_ID 0x00001D6B
 #define CONFIG_USBDEV_RNDIS_VENDOR_DESC "Rhodes Island ArkEPass"
 #define CONFIG_USBDEV_RNDIS_USING_LWIP
+#define CONFIG_USBDEV_CDC_ECM_USING_LWIP
 
 /* ================= MUSB Sunxi Configuration ================ */
 #define CONFIG_USB_MUSB_SUNXI

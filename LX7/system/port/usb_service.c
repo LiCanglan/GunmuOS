@@ -497,7 +497,7 @@ static int epm_cli_exec(void *ctx, const char *cmd, char *out_buf, size_t out_ca
     if (!cmd || !out_buf || out_cap == 0U) return -1;
     epm_cli_cap_t cap = { out_buf, out_cap, 0U };
 
-    if (!strcmp(cmd, "epassctl app reload_list")) {
+    if (!strcmp(cmd, "epassctl app reload_list") || !strcmp(cmd, "app reload")) {
         /* The UI task owns the list and its selection. Don't walk FatFs
          * or manipulate the display from the USB worker. */
         extern void ui_host_request_apps(void);
@@ -964,6 +964,31 @@ int usb_service_set_mode(usb_svc_mode_t mode)
 
 usb_svc_mode_t usb_service_get_mode(void) { return s_mode; }
 bool usb_service_is_configured(void) { return s_configured; }
+
+int usb_service_enter_temp_rndis(usb_svc_mode_t *saved_mode)
+{
+    usb_svc_mode_t prev = usb_service_get_mode();
+    if (saved_mode) {
+        *saved_mode = prev;
+    }
+    if (prev == USB_SVC_MODE_RNDIS) {
+        return 0;
+    }
+    printf("[usb] temp switch %s -> RNDIS (will restore on app exit)\n",
+           usb_service_mode_name(prev));
+    return usb_service_set_mode(USB_SVC_MODE_RNDIS);
+}
+
+void usb_service_restore_temp_mode(usb_svc_mode_t saved_mode)
+{
+    if (saved_mode == USB_SVC_MODE_RNDIS || saved_mode > USB_SVC_MODE_EPASS) {
+        return;
+    }
+    if (usb_service_get_mode() == USB_SVC_MODE_RNDIS) {
+        printf("[usb] restore temp RNDIS -> %s\n", usb_service_mode_name(saved_mode));
+        (void)usb_service_set_mode(saved_mode);
+    }
+}
 
 bool usb_service_is_transfer_active(void)
 {

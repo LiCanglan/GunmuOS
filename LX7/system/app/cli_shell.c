@@ -767,6 +767,8 @@ void cli_shell_process_line(const char *line, cli_write_fn_t out, void *ctx)
     } else if (strcmp(argv[0], "mpy") == 0) {
         if (argc < 2 || strcmp(argv[1], "list") == 0) {
             cmd_installed(out,ctx);
+        } else if(!strcmp(argv[1],"reload")){
+            extern void ui_host_request_apps(void);ui_host_request_apps();cli_printf(out,ctx,"queued\n");
         } else if (strcmp(argv[1], "demo") == 0) {
             char *obuf = (char *)malloc(1024);
             if (!obuf) {
@@ -889,8 +891,20 @@ void cli_shell_process_line(const char *line, cli_write_fn_t out, void *ctx)
                 }
             }
             cmd_installed(out,ctx);
+        } else if(!strcmp(argv[1],"reload")){
+            extern void ui_host_request_apps(void);ui_host_request_apps();cli_printf(out,ctx,"queued\n");
         } else if (strcmp(argv[1], "run") == 0 && argc >= 3) {
-            if (!strcmp(argv[2],"gunmubili")){
+            for(int i=0;i<mpy_app_host_count();++i){
+                const mpy_app_entry_t *e=mpy_app_host_get(i);
+                if(!e||e->action!=APP_EPAPP)continue;
+                char tail[96];
+                if(snprintf(tail,sizeof tail,"/%s/app.epapp",argv[2])>=(int)sizeof tail)continue;
+                if(strstr(e->script_path,tail)){
+                    cli_printf(out,ctx,"EPAPP: %s\n",epass_apps_request_launch(EPASS_APP_GM_PLAY,e->script_path)?"queued":"busy");
+                    return;
+                }
+            }
+            if (!strcmp(argv[2],"gunmubili")||!strcmp(argv[2],"bilibili")){
                 for(int i=0;i<mpy_app_host_count();i++){
                     const mpy_app_entry_t*e=mpy_app_host_get(i);
                     if(e && e->action==APP_GMA && strstr(e->script_path,"/GunmuBili/main.gma")){

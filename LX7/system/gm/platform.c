@@ -256,6 +256,7 @@ static void list_apps(void){
     for(int i=0;i<mpy_app_host_count();i++){
         const mpy_app_entry_t *m=mpy_app_host_get(i);
         if(!m)continue;
+        if(S->app_count>=APP_MAX-BUILTINS)break;
         int id=m->action;
         if(id>BUILTINS)continue;
         int native=id>0;
@@ -271,6 +272,12 @@ static void list_apps(void){
             snprintf(a->title,sizeof(a->title),"%s",builtins[target].title);
         }else{
             snprintf(a->title,sizeof(a->title),"%s",m->name);
+            if(id==APP_EPAPP){
+                kind="EPAPP";
+                if(strstr(m->script_path,"/video_player/"))used|=1U<<1;
+                if(strstr(m->script_path,"/image_viewer/"))used|=1U<<2;
+                if(strstr(m->script_path,"/ebook_reader/"))used|=1U<<3;
+            }
             if(id==APP_GMA)kind="GMA / 本机";
             if(id==APP_INCOMPLETE)kind="文件不全";
             else if(id==APP_WRONG_PANEL)kind="屏幕不匹配";
@@ -375,7 +382,7 @@ static void run_app(void){
         if(!m||m->action==APP_INCOMPLETE)S->app_error=3;
         else if(m->action==APP_WRONG_PANEL)S->app_error=4;
         else if(m->action==APP_TOO_LARGE)S->app_error=5;
-        else if(m->action==APP_GMA){
+        else if(m->action==APP_GMA||m->action==APP_EPAPP){
             if(usb_service_is_transfer_active()){prompt(5);return;}
             if(epass_apps_request_launch(EPASS_APP_GM_PLAY,m->script_path)){restore=i+1;drop();return;}
             S->app_error=1;
@@ -605,9 +612,24 @@ static void battery(void){
         if(++strikes>=6 && !usb_service_is_transfer_active())app_leave(0,EXITCODE_SHUTDOWN);
     }else strikes=0;
 }
+static volatile unsigned remote_page;
+void gm_remote_page(unsigned page){remote_page=page;}
+void gm_before_app(void){
+    remote_page=0;
+    if(opened){restore=1;drop();}
+}
 void gm_pump(void){
     if(!ready)return;
     U now=clockms();
+    unsigned requested=remote_page;
+    if(requested && screens_current()==SCREEN_SPINNER){
+        remote_page=return_home=0;
+        if(requested==1)drop();
+        else if(requested==2)menu();
+        else if(requested==3){menu();if(opened)list_apps();}
+        else if(requested==4)view(6,0);
+        else if(requested==5)view(2,1);
+    }
     if(return_home && screens_current()==SCREEN_SPINNER){return_home=0;menu();}
     if(opened && modal==9){key_head=key_tail;lx_capture(now,bsp_lradc_read_raw());}
     if(key_head!=key_tail){

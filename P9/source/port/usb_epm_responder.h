@@ -33,6 +33,7 @@ typedef enum {
     EPM_MSG_COMMAND_EXEC       = 20,
     EPM_MSG_COMMAND_RESULT     = 21,
     EPM_MSG_DEVINFO            = 30,
+    EPM_MSG_FETCH = 78, EPM_MSG_FETCH_ACK = 79,
 } epm_msg_type_t;
 
 typedef struct {

@@ -15,7 +15,7 @@ extern "C" {
  * execute. Only SCRIPT entries are handed off to MicroPython. */
 enum {
     APP_SCRIPT = 0, APP_LINUX_ONLY = -1, APP_INCOMPLETE = -2,
-    APP_WRONG_PANEL = -3, APP_TOO_LARGE = -4
+    APP_WRONG_PANEL = -3, APP_TOO_LARGE = -4, APP_GMA = -5, APP_EPAPP = -6
 };
 
 typedef struct {

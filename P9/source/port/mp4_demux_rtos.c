@@ -24,6 +24,7 @@ typedef struct {
 #ifdef EPASS_HOST_TEST
     FILE *fp;
 #else
+    bool net;
     bool is_rom;
     const romfs_entry_t *rom;
     FIL fil;
@@ -388,6 +389,7 @@ static int stream_pread(mp4_stream_slot_t *st, void *buf, uint32_t len, uint64_t
     }
     return (fread(buf, 1, len, st->fp) == len) ? 0 : -1;
 #else
+    if(st->net){extern int gm_remote_read(void*,uint32_t,uint32_t);return gm_remote_read(buf,len,(uint32_t)offset);}
     if (st->is_rom) {
         memcpy(buf, st->rom->data + offset, len);
         return 0;
@@ -479,7 +481,8 @@ int mp4_open(struct mp4_demux *m, const char *path)
     fseek(st->fp, 0, SEEK_SET);
 #else
     char fpath[256];
-    if (vfs_resolve_path(path, fpath, sizeof(fpath)) &&
+    if(!strcmp(path,"@network")){extern uint32_t gm_remote_size(void);st->net=true;st->file_size=gm_remote_size();}
+    else if (vfs_resolve_path(path, fpath, sizeof(fpath)) &&
         f_open(&st->fil, fpath, FA_READ) == FR_OK) {
         st->is_rom = false;
         st->file_size = (uint64_t)f_size(&st->fil);
@@ -600,7 +603,7 @@ void mp4_close(struct mp4_demux *m)
             fclose(st->fp);
         }
 #else
-        if (!st->is_rom) {
+        if (!st->is_rom && !st->net) {
             f_close(&st->fil);
         }
 #endif

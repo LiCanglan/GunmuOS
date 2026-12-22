@@ -16,6 +16,7 @@ typedef enum {
     USB_SVC_MODE_NONE   = 3,
     USB_SVC_MODE_MSC    = 4,
     USB_SVC_MODE_EPASS  = 5,
+    USB_SVC_MODE_ECM = 6,
 } usb_svc_mode_t;
 
 typedef void (*usb_dirty_notify_fn_t)(void);
@@ -31,6 +32,8 @@ bool usb_service_is_transfer_active(void);
  * Returns -1 on cable disconnect, +1 on cable replug, 0 steady. */
 int  usb_service_poll_frame_link(void);
 
+int usb_service_enter_temp_rndis(usb_svc_mode_t *);
+void usb_service_restore_temp_mode(usb_svc_mode_t);
 #ifdef __cplusplus
 }
 #endif

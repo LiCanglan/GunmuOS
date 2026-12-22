@@ -171,6 +171,7 @@ static uint32_t lv_tick_cb(void)
 }
 
 static bool s_gm_landscape;
+bool ui_host_is_landscape(void){return s_gm_landscape;}
 void ui_host_set_landscape(bool rotate){
     s_gm_landscape=rotate;
     lv_display_t *d=lv_display_get_default();
@@ -465,6 +466,15 @@ bool ui_host_is_running(void)
 void ui_host_show_screen(const char *name)
 {
     if (!s_running || !name) {
+        return;
+    }
+    const char *gm_pages[]={"hide","main","app","set","sys"};
+    for(unsigned i=0;i<sizeof(gm_pages)/sizeof(gm_pages[0]);i++){
+        if(strcasecmp(name,gm_pages[i]))continue;
+        extern void gm_remote_page(unsigned);
+        if(epass_apps_is_running())return;
+        gm_remote_page(i+1);
+        if(screens_current()!=SCREEN_SPINNER)ui_schedule_screen_transition(curr_screen_t_SCREEN_SPINNER);
         return;
     }
     curr_screen_t target = curr_screen_t_SCREEN_MAINMENU;

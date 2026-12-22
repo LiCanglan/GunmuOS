@@ -1567,3 +1567,10 @@ void bsp_disp_fill_tiled_nv12_black(void *buf, uint32_t tiled_stride,
 }
 
 #endif /* !EPASS_HOST_TEST */
+void bsp_disp_get_safe_size(uint32_t *out_w, uint32_t *out_h)
+{
+    uint32_t w = (s_panel_w == DISP_PANEL_WIDTH) ? DISP_SAFE_WIDTH : (s_panel_w ? s_panel_w : DISP_SAFE_WIDTH);
+    uint32_t h = s_panel_h ? s_panel_h : DISP_SAFE_HEIGHT;
+    if (out_w) *out_w = w;
+    if (out_h) *out_h = h;
+}

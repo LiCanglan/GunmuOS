@@ -215,6 +215,8 @@ bool epass_apps_poll_and_run_pending(void)
         return false;
     }
 
+    extern void gm_before_app(void);
+    gm_before_app();
     s_running = true;
     hal_freertos_reset_stop_flag();
 
@@ -267,7 +269,11 @@ bool epass_apps_poll_and_run_pending(void)
     case EPASS_APP_GM_PLAY: {
         extern int gm_game_run(int id);
         extern int gm_run(const char*);
-        rc=arg[1]?gm_run(arg):gm_game_run(arg[0]-'0');
+        if(strstr(arg,"/app.epapp")){
+            extern int epapp_run_file(const char*,int,char**);
+            char *args[2]={"epapp",NULL};
+            rc=epapp_run_file(arg,2,args);
+        }else rc=arg[1]?gm_run(arg):gm_game_run(arg[0]-'0');
         break;
     }
     case EPASS_APP_FIRSTBOOT_HW:

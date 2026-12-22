@@ -40,7 +40,7 @@ typedef struct {
     int                  max_ref;
     int                  max_fnum;
     int                  reorder;
-    TaskHandle_t         task;
+    TaskHandle_t volatile task;
     atomic_int           stop_req;
     atomic_int           status;
     int                  last_shown_slot;
@@ -360,7 +360,7 @@ int vp_mp_stop(mediaplayer_t *mp)
     if (!mp || !mp->priv) return 0;
     vp_mp_priv_t *p = (vp_mp_priv_t *)mp->priv;
     atomic_store(&p->stop_req, 1);
-    for (int i = 0; i < 200 && p->task != NULL; i++) {
+    while (p->task != NULL) {
         vTaskDelay(pdMS_TO_TICKS(10));
     }
     bsp_disp_video_enable(false);
@@ -438,4 +438,33 @@ uint32_t vp_mp_get_position_ms(mediaplayer_t *mp)
 uint32_t vp_mp_get_duration_ms(mediaplayer_t *mp)
 {
     return mp ? atomic_load(&mp->duration_ms) : 0U;
+}
+
+#include "../../gm/api.h"
+extern int gm_remote_begin(const char*);
+extern void gm_remote_abort(void),gm_remote_end(void);
+static mediaplayer_t vp;
+int gm_video(int cmd,int val,const char *url){
+    if(cmd==STOP){
+        gm_remote_abort();
+        if(vp.priv)vp_mp_destroy(&vp);
+        gm_remote_end();return 0;
+    }
+    if(cmd==PLAY){
+        if(vp.priv)return -1;
+        if(gm_remote_begin(url)||vp_mp_init(&vp,NULL,360,640)||vp_mp_play_video(&vp,"@network")){
+            gm_video(STOP,0,NULL);return -1;
+        }
+        return vp_mp_get_rotation(&vp);
+    }
+    if(!vp.priv)return -1;
+    switch(cmd){
+        case POSITION:return vp_mp_get_position_ms(&vp);
+        case DURATION:return vp_mp_get_duration_ms(&vp);
+        case PAUSE:vp_mp_set_paused(&vp,val);return 0;
+        case SEEK:return vp_mp_seek_ms(&vp,val);
+        case ROTATE:return vp_mp_set_rotation(&vp,val);
+        case STATUS:return vp_mp_get_status(&vp);
+        default:return -1;
+    }
 }

@@ -170,6 +170,17 @@ static uint32_t lv_tick_cb(void)
     return (uint32_t)(bsp_timer_get_us64() / 1000ULL);
 }
 
+static bool s_gm_landscape;
+bool ui_host_is_landscape(void){return s_gm_landscape;}
+void ui_host_set_landscape(bool rotate){
+    s_gm_landscape=rotate;
+    lv_display_t *d=lv_display_get_default();
+    lv_display_set_resolution(d,rotate?640:360,rotate?360:640);
+    memset(s_ui_scanout_fb,0,UI_FB_BYTES);
+    bsp_disp_layer_config(DRM_WARPPER_LAYER_UI,2,DISP_FMT_ARGB8888,DISP_SAFE_OFFSET_X,0,360,640,1440,s_ui_scanout_fb,255,false);
+    bsp_disp_layer_enable(DRM_WARPPER_LAYER_UI,true);bsp_disp_commit();
+    lv_obj_invalidate(lv_screen_active());
+}
 static void disp_flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)
 {
     if (gm_active() || s_boot_splash_active || !s_ui_scanout_fb || !area || !px_map) {
@@ -177,6 +188,13 @@ static void disp_flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px
         return;
     }
 
+    if(s_gm_landscape){
+        const uint32_t *src=(const uint32_t*)px_map;
+        for(int y=area->y1;y<=area->y2;y++)for(int x=area->x1;x<=area->x2;x++,src++)
+            if((unsigned)x<640&&(unsigned)y<360)s_ui_scanout_fb[x*360+359-y]=*src;
+        s_flush_count++;
+        lv_display_flush_ready(disp);return;
+    }
     int32_t x1 = area->x1 < 0 ? 0 : area->x1;
     int32_t y1 = area->y1 < 0 ? 0 : area->y1;
     int32_t x2 = area->x2 >= (int32_t)UI_FB_W ? ((int32_t)UI_FB_W - 1) : area->x2;
@@ -208,7 +226,7 @@ static void ui_task_entry(void *arg)
     uint32_t rev   = cfg ? cfg->board_rev : EPASS_BOARD_REV_0_3;
     uint32_t scr   = cfg ? cfg->screen_type : EPASS_SCREEN_HSD;
     bool swap_br   = cfg ? (cfg->swap_br != 0U) : false;
-    int brightness = cfg ? cfg->brightness : 6;
+    extern int gm_run_brightness(void);
     uint8_t boot_style = cfg ? cfg->boot_style : 0U;
 
     s_ui_scanout_fb = (uint32_t *)bsp_dma_pool_alloc(UI_FB_BYTES, 4096U);
@@ -239,7 +257,7 @@ static void ui_task_entry(void *arg)
     if(boot_style==0U) gm_welcome(splash_fb,0);
     else (void)boot_splash_show_logo_styled(splash_fb, UI_FB_W, UI_FB_H,
                                        boot_style, 1U, "Display & DEBE Ready");
-    bsp_pwm0_set_brightness_level(brightness);
+    bsp_pwm0_splash_begin();
 
     /* Init DRM/DEBE wrapper + animation/timer + video park buffer + cacheassets + overlay */
     respath_init();
@@ -340,6 +358,7 @@ static void ui_task_entry(void *arg)
     /* Start on SCREEN_SPINNER so live 60 FPS video + PRTS overlay take center stage */
     screen_show(SCREEN_SPINNER);
     drm_warpper_mark_gui_ready(&g_drm_warpper);
+    bsp_pwm0_splash_end(gm_run_brightness());
 
     s_running = true;
     printf("[ui] LVGL 9.6 + Cedrus Video + PRTS + USB(%s) + MPy(apps=%d) started (operators=%d)\n",
@@ -447,6 +466,15 @@ bool ui_host_is_running(void)
 void ui_host_show_screen(const char *name)
 {
     if (!s_running || !name) {
+        return;
+    }
+    const char *gm_pages[]={"hide","main","app","set","sys"};
+    for(unsigned i=0;i<sizeof(gm_pages)/sizeof(gm_pages[0]);i++){
+        if(strcasecmp(name,gm_pages[i]))continue;
+        extern void gm_remote_page(unsigned);
+        if(epass_apps_is_running())return;
+        gm_remote_page(i+1);
+        if(screens_current()!=SCREEN_SPINNER)ui_schedule_screen_transition(curr_screen_t_SCREEN_SPINNER);
         return;
     }
     curr_screen_t target = curr_screen_t_SCREEN_MAINMENU;

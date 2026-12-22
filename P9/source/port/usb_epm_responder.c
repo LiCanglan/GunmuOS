@@ -443,10 +443,10 @@ static void handle_devinfo(epm_responder_t *r, uint32_t req_id)
     snprintf(sd_free_buf,    sizeof(sd_free_buf),    "%llu", (unsigned long long)si.sd_free_bytes);
 
     epm_kv_out_t kvs[11] = {
-        { "model",            "ArkEPass F1C200s v0.6" },
+        { "model",            "GunmuOS P9P / JLC 0.3.1" },
         { "kernel",           "FreeRTOS 11.3.3" },
         { "rootfs",           "NAME=\"ArkEPass FreeRTOS\"\nVERSION=\"Next-1.0\"\nID=epass-rtos\n" },
-        { "app",              "FreeRTOS-Next-1.0" },
+        { "app",              "Gunmu-P9P-EPAPP1-GMA11" },
         { "sd_mounted",       sd_mounted_buf },
         { "nand_total_bytes", nand_tot_buf },
         { "nand_free_bytes",  nand_free_buf },
@@ -1049,6 +1049,14 @@ static void dispatch_frame(epm_responder_t *r, uint16_t type, uint32_t req_id,
                            const uint8_t *payload, uint32_t plen)
 {
     switch ((epm_msg_type_t)type) {
+#ifndef EPASS_HOST_TEST
+    case EPM_MSG_FETCH: {
+        extern unsigned gm_net_rx(const uint8_t *,unsigned,uint8_t *);
+        static uint8_t ack[6200];
+        unsigned size=gm_net_rx(payload,plen,ack);
+        (void)send_frame(r,EPM_MSG_FETCH_ACK,req_id,ack,size);break;
+    }
+#endif
     case EPM_MSG_HELLO:          handle_hello(r, req_id); break;
     case EPM_MSG_DEVINFO:        handle_devinfo(r, req_id); break;
     case EPM_MSG_FILE_LIST:      handle_file_list(r, req_id, payload, plen); break;

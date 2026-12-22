@@ -470,6 +470,8 @@ target_link_libraries(epass_app_video_player PRIVATE lvgl epass_apps_platform)
 
 add_library(epass_apps_hal STATIC
     port/epass_apps/app_launcher_rtos.c
+    port/epass_apps/epapp_loader.c
+    port/epass_apps/epapp_symtab.c
 )
 target_include_directories(epass_apps_hal PRIVATE ${EPASS_APPS_COMMON_INC})
 target_compile_options(epass_apps_hal PRIVATE ${EPASS_APPS_COMMON_OPTS} -include ${CMAKE_CURRENT_SOURCE_DIR}/port/ffconf.h)

@@ -1,4 +1,5 @@
 #include "usb_service.h"
+#include "usb_service.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,6 +20,7 @@
 #include "usbd_cdc_acm.h"
 #include "usbd_msc.h"
 #include "usbd_rndis.h"
+#include "usbd_cdc_ecm.h"
 #include "usb_epm_responder.h"
 #include "usb_mtp_responder.h"
 #include "vfs_storage.h"
@@ -159,6 +161,14 @@ static const uint8_t s_cfg_desc_rndis[] = {
     CDC_RNDIS_DESCRIPTOR_INIT(0x00, USB_EP_INT, USB_EP_OUT, USB_EP_IN, EPASS_BULK_MPS, 0x02),
 };
 
+static const uint8_t s_dev_desc_ecm[] = {
+    USB_DEVICE_DESCRIPTOR_INIT(USB_2_0, 0xEF, 0x02, 0x01, EPASS_USB_VID, 0x0106, 0x0100, 0x01)
+};
+static const uint8_t s_cfg_desc_ecm[] = {
+    USB_CONFIG_DESCRIPTOR_INIT(9 + CDC_ECM_DESCRIPTOR_LEN, 0x02, 0x01, USB_CONFIG_BUS_POWERED, 250),
+    CDC_ECM_DESCRIPTOR_INIT(0x00, USB_EP_INT, USB_EP_OUT, USB_EP_IN, EPASS_BULK_MPS, 0x04),
+};
+
 static const uint8_t s_dev_desc_msc[] = {
     USB_DEVICE_DESCRIPTOR_INIT(USB_2_0, 0x00, 0x00, 0x00, EPASS_USB_VID, EPASS_PID_MSC, 0x0100, 0x01)
 };
@@ -189,6 +199,7 @@ static const uint8_t s_dev_qual[] = {
 
 static const char *s_str_mtp[]   = { "\x09\x04", "Rhodes Island", "ArkEPass MTP",   "EPASS-RTOS-0001", "MTP" };
 static const char *s_str_cdc[]   = { "\x09\x04", "Rhodes Island", "ArkEPass Shell", "EPASS-RTOS-0002", "CDC" };
+static const char *s_str_ecm[] = { "\x09\x04", "Gunmu", "Gunmu USB Ethernet", "GM-ECM-0001", "02E550000102" };
 static const char *s_str_rndis[] = { "\x09\x04", "Rhodes Island", "ArkEPass RNDIS", "EPASS-RTOS-0003", "RNDIS" };
 static const char *s_str_msc[]   = { "\x09\x04", "Rhodes Island", "ArkEPass Disk",  "EPASS-RTOS-0004", "MSC" };
 static const char *s_str_epass[] = { "\x09\x04", "Rhodes Island", "Electric Pass",  "EPASS-RTOS-0203", "ePass USB Responder" };
@@ -199,6 +210,7 @@ static const uint8_t *dev_desc_cb(uint8_t speed)
     switch (s_mode) {
         case USB_SVC_MODE_MTP:    return s_dev_desc_mtp;
         case USB_SVC_MODE_SERIAL: return s_dev_desc_cdc;
+        case USB_SVC_MODE_ECM:  return s_dev_desc_ecm;
         case USB_SVC_MODE_RNDIS:  return s_dev_desc_rndis;
         case USB_SVC_MODE_MSC:    return s_dev_desc_msc;
         case USB_SVC_MODE_EPASS:  return s_dev_desc_epass;
@@ -212,6 +224,7 @@ static const uint8_t *cfg_desc_cb(uint8_t speed)
     switch (s_mode) {
         case USB_SVC_MODE_MTP:    return s_cfg_desc_mtp;
         case USB_SVC_MODE_SERIAL: return s_cfg_desc_cdc;
+        case USB_SVC_MODE_ECM:  return s_cfg_desc_ecm;
         case USB_SVC_MODE_RNDIS:  return s_cfg_desc_rndis;
         case USB_SVC_MODE_MSC:    return s_cfg_desc_msc;
         case USB_SVC_MODE_EPASS:  return s_cfg_desc_epass;
@@ -228,6 +241,7 @@ static const char *str_desc_cb(uint8_t speed, uint8_t idx)
     switch (s_mode) {
         case USB_SVC_MODE_MTP:    return s_str_mtp[idx];
         case USB_SVC_MODE_SERIAL: return s_str_cdc[idx];
+        case USB_SVC_MODE_ECM:  return s_str_ecm[idx];
         case USB_SVC_MODE_RNDIS:  return s_str_rndis[idx];
         case USB_SVC_MODE_MSC:    return s_str_msc[idx];
         case USB_SVC_MODE_EPASS:  return s_str_epass[idx];
@@ -483,7 +497,7 @@ static int epm_cli_exec(void *ctx, const char *cmd, char *out_buf, size_t out_ca
     if (!cmd || !out_buf || out_cap == 0U) return -1;
     epm_cli_cap_t cap = { out_buf, out_cap, 0U };
 
-    if (!strcmp(cmd, "epassctl app reload_list")) {
+    if (!strcmp(cmd, "epassctl app reload_list") || !strcmp(cmd, "app reload")) {
         /* The UI task owns the list and its selection. Don't walk FatFs
          * or manipulate the display from the USB worker. */
         extern void ui_host_request_apps(void);
@@ -698,6 +712,9 @@ static void cdc_worker_task(void *arg)
 
 static uint8_t s_rndis_host_mac[6] = { 0x02, 0xE5, 0x50, 0x00, 0x01, 0x02 };
 
+void usbd_cdc_ecm_data_recv_done(uint32_t n){(void)n;net_service_notify_rx_from_isr();}
+void usbd_cdc_ecm_data_send_done(uint32_t n){(void)n;net_service_notify_tx_done_from_isr();}
+void gm_ecm_link(int active){net_service_set_active(active!=0);}
 void usbd_rndis_data_recv_done(uint32_t len)
 {
     (void)len;
@@ -773,11 +790,11 @@ static void usb_event_cb(uint8_t busid, uint8_t event)
     switch (event) {
         case USBD_EVENT_RESET:
             s_configured = false;
-            if (s_mode == USB_SVC_MODE_RNDIS) net_service_set_active(false);
+            if (s_mode == USB_SVC_MODE_RNDIS || s_mode == USB_SVC_MODE_ECM) net_service_set_active(false);
             break;
         case USBD_EVENT_DISCONNECTED:
             s_configured = false;
-            if (s_mode == USB_SVC_MODE_RNDIS) net_service_set_active(false);
+            if (s_mode == USB_SVC_MODE_RNDIS || s_mode == USB_SVC_MODE_ECM) net_service_set_active(false);
             break;
         case USBD_EVENT_CONFIGURED:
             s_configured = true;
@@ -845,6 +862,11 @@ static void start_mode_locked(usb_svc_mode_t mode)
         usbd_add_interface(0, usbd_cdc_acm_init_intf(0, &s_intf1));
         usbd_add_endpoint(0, &s_ep_out_desc);
         usbd_add_endpoint(0, &s_ep_in_desc);
+    } else if (mode == USB_SVC_MODE_ECM) {
+        net_service_init(s_rndis_host_mac);
+        usbd_desc_register(0, &s_usb_desc_std);
+        usbd_add_interface(0, usbd_cdc_ecm_init_intf(&s_intf0,USB_EP_INT,USB_EP_OUT,USB_EP_IN));
+        usbd_add_interface(0, usbd_cdc_ecm_init_intf(&s_intf1,USB_EP_INT,USB_EP_OUT,USB_EP_IN));
     } else if (mode == USB_SVC_MODE_RNDIS) {
         net_service_init(s_rndis_host_mac);
         usbd_desc_register(0, &s_usb_desc_std);
@@ -918,7 +940,7 @@ void usb_service_init(usb_svc_mode_t initial_mode, usb_dirty_notify_fn_t dirty_c
 
 int usb_service_set_mode(usb_svc_mode_t mode)
 {
-    if (mode > USB_SVC_MODE_EPASS) return -1;
+    if (mode > USB_SVC_MODE_ECM) return -1;
     if (s_mode_mtx) xSemaphoreTake(s_mode_mtx, portMAX_DELAY);
 
     if (s_stack_active) {
@@ -942,6 +964,31 @@ int usb_service_set_mode(usb_svc_mode_t mode)
 
 usb_svc_mode_t usb_service_get_mode(void) { return s_mode; }
 bool usb_service_is_configured(void) { return s_configured; }
+
+int usb_service_enter_temp_rndis(usb_svc_mode_t *saved_mode)
+{
+    usb_svc_mode_t prev = usb_service_get_mode();
+    if (saved_mode) {
+        *saved_mode = prev;
+    }
+    if (prev == USB_SVC_MODE_RNDIS) {
+        return 0;
+    }
+    printf("[usb] temp switch %s -> RNDIS (will restore on app exit)\n",
+           usb_service_mode_name(prev));
+    return usb_service_set_mode(USB_SVC_MODE_RNDIS);
+}
+
+void usb_service_restore_temp_mode(usb_svc_mode_t saved_mode)
+{
+    if (saved_mode == USB_SVC_MODE_RNDIS || saved_mode > USB_SVC_MODE_EPASS) {
+        return;
+    }
+    if (usb_service_get_mode() == USB_SVC_MODE_RNDIS) {
+        printf("[usb] restore temp RNDIS -> %s\n", usb_service_mode_name(saved_mode));
+        (void)usb_service_set_mode(saved_mode);
+    }
+}
 
 bool usb_service_is_transfer_active(void)
 {
@@ -998,6 +1045,7 @@ const char *usb_service_mode_name(usb_svc_mode_t mode)
     switch (mode) {
         case USB_SVC_MODE_MTP:    return "MTP";
         case USB_SVC_MODE_SERIAL: return "CDC-ACM";
+        case USB_SVC_MODE_ECM:  return "ECM";
         case USB_SVC_MODE_RNDIS:  return "RNDIS";
         case USB_SVC_MODE_NONE:   return "NONE";
         case USB_SVC_MODE_MSC:    return "MSC";

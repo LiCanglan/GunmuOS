@@ -35,7 +35,7 @@ static inline U tone(U c){
 #define TOTAL g.total
 State gm_state;
 GmView g;
-B *glyph_bitmap(U i){return i<29072?S->font+i*32:NULL;}
+B *glyph_bitmap(U i){return i<29072?S->font+i*64:NULL;}
 int index_of(U cp){
     if(cp>=0x3400 && cp<0x4dc0)return cp-0x3400;
     if(cp>=0x4e00 && cp<0xa000)return cp-0x4e00+6592;
@@ -215,45 +215,68 @@ SEC(6) static char *number(char *p,int n,int digits){
     if(n>=10||digits>1)p=number(p,n/10,digits-1);
     *p++='0'+n%10;*p=0;return p;
 }
-SEC(6) static int line(const char *s,int x,int y,int max,U ink0,U bg0,int large){
-    H pixel=ink0<ROLES?S->brush[ink0]:rgb(ink0);
+/* The width pass and both paint paths use identical glyph advances.
+ * A negative x must never reach put(), where it means right alignment. */
+enum { NORMAL_RUN, TITLE_RUN, MEASURE_RUN };
+static int text_run(const char *s,int x,int y,int left,int right,U ink,U bg,int large,int mode){
     const B *a=(const B*)s;
-    if(max>W)max=W;
-    while(x<max&&*a&&*a!='\n'&&*a!='\r'){
+    if(right>W)right=W;
+    while((mode==MEASURE_RUN||x<right)&&*a&&*a!='\n'&&*a!='\r'){
         U c=*a++;
         if(c>=128){
+            if(c<0xc2||c>0xf4)continue;
             int n=c<0xe0?1:c<0xf0?2:3;
+            U min=n==1?128:n==2?2048:65536;
             c&=63>>n;
-            while(n--&&(*a&192)==128)c=(c<<6)|(*a++&63);
+            while(n&&(*a&192)==128){c=(c<<6)|(*a++&63);n--;}
+            if(n||c<min||c>0x10ffff||(c>=0xd800&&c<=0xdfff))continue;
         }
         if(c<32)continue;
+        int k=c>=127?index_of(c):-1;
+        if(c>=127&&k<0)c='?';
+        U id=(large?A_LATIN:A_ASCII)+(c<127?c-32:0);
+        int w=c<127?mask(id).w:(large?18:16);
+        int end=x+w;
+        if(mode==MEASURE_RUN||end<=left){x=end;continue;}
+        if(mode==NORMAL_RUN&&end>right)break;
         if(c<127){
-            U id=(large?A_LATIN:A_ASCII)+c-32;
-            U w=mask(id).w;
-            if(x+w>max)break;
-            put(id,x,y,ink0,bg0);x+=w;
-            continue;
-        }
-        if(large&&x+18<=max){
-            U j=0;
-            for(;j<sizeof(common)/2;j++)if(common[j]==c)break;
-            if(j<sizeof(common)/2){put(A_CJK+j,x,y,ink0,bg0);x+=18;continue;}
-        }
-        int k=index_of(c),w=large?18:16;
-        if(x+w>max)break;
-        if(k<0)k=index_of('?');
-        B *b=glyph_bitmap(k);
-        if(!b){x+=w;continue;}
-        for(int j=0;j<16;j++){
-            U r=(b[j*2]<<8)+b[j*2+1];
-            H *out=ATX(x,y-8+j);
-            for(int i=0;i<16;i++)if(r&(32768>>i)){
-                out[i]=pixel;if(large)out[i+1]=pixel;
+            if(x>=left&&end<=right)put(id,x,y,ink,bg);
+            else{
+                /* Only the focused, opaque card can have partial glyphs. */
+                Mask m=mask(id);
+                const B *q=S->font+ART_BASE+m.off;
+                U *lut=ramp(ink,bg);
+                for(int j=0;j<m.h;j++,q+=(w+1)/2)
+                    for(int i=x<left?left-x:0;i<w&&x+i<right;i++)
+                        *ATX((x+i),y-m.h/2+j)=(H)lut[(q[i>>1]>>(2+3*(i&1)))&7];
+            }
+        }else{
+            /* 16x16, four coverage levels. Read the backdrop on glass. */
+            const B *q=glyph_bitmap(k);
+            int l=x+!!large,lo=l<left?left-l:0,hi=cap(right-l,0,16);
+            U fg=rgb(tone(ink)),packed=(fg|(fg<<16))&0x07e0f81f;
+            U *lut=bg==GLASS?NULL:ramp(ink,bg);
+            for(int j=0;j<16;j++,q+=4){
+                for(int i=lo;i<hi;i++){
+                    U v=(q[i>>2]>>(2*(i&3)))&3;
+                    if(!v)continue;
+                    H *p=ATX((l+i),y-8+j);
+                    if(v==3){*p=fg;continue;}
+                    U alpha=v==1?3:5;
+                    if(lut){*p=(H)lut[v==1?3:4];continue;}
+                    U d=*p;
+                    d=(d|(d<<16))&0x07e0f81f;
+                    d=((d*(8-alpha)+packed*alpha)>>3)&0x07e0f81f;
+                    *p=(H)(d|(d>>16));
+                }
             }
         }
-        x+=w;
+        x=end;
     }
     return x;
+}
+static int line(const char *s,int x,int y,int max,U ink,U bg,int large){
+    return text_run(s,x,y,0,max,ink,bg,large,NORMAL_RUN);
 }
 /* The 45 px strip is separate from list focus and video sampling.
  * Fixed-width tabular digits avoid jitter as utilization changes. */
@@ -349,10 +372,10 @@ SEC(9) static void app_list(int partial){
         line(a->title,126,y+31,272,c,b,1);
         box(72,y+59,192,1,on?TRACK:EDGE);
         static const char *const messages[]={
-            "", "启动失败，请重试", "此版本需要 Linux", "请重新安装应用",
-            "不支持此屏幕", "脚本超过 256 KB"
+            "", "启动失败，请重试", "请安装到内置盘", "请重新安装应用",
+            "不支持此屏幕", "脚本超过 256 KB", "缺少 linux.gmx", "组件校验失败", "可用内存不足", "更新确认中，请稍后"
         };
-        const char *detail=on && S->app_error ? messages[S->app_error<=5?S->app_error:1] : a->note;
+        const char *detail=on && S->app_error ? messages[S->app_error<=9?S->app_error:1] : a->note;
         line(detail,72,y+78,269,on&&S->app_error?INK:accent,b,0);
     }
     if(partial)return;
@@ -593,12 +616,38 @@ SEC(9) static void avatar(int n,int y){
         memcpy(ATX(59,y+j),out+78*j,(78-((j+2)/7))*2);
 }
 enum {CARD_X=LEFT,CARD_W=ROW_W,CARD_H=146,CARD_Y=78,CARD_DY=156};
+enum { TITLE_LEFT=144, TITLE_RIGHT=273, TITLE_SPAN=TITLE_RIGHT-TITLE_LEFT };
+static struct {U started,limit,offset;} scroll_title;
+static void title_slice(const char *name,int cy,int offset){
+    text_run(name,TITLE_LEFT-offset,cy,TITLE_LEFT,TITLE_RIGHT,INK,PAPER,1,TITLE_RUN);
+}
+static void title_tick(void){
+    if(!scroll_title.limit||S->active||g.pos>=g.total||g.pos/3!=g.page)return;
+    U elapsed=clockms()-scroll_title.started;
+    U travel=scroll_title.limit*30u;
+    if(elapsed<950u)return;
+    U phase=(elapsed-950u)%(2*travel+1900u);
+    U px=phase<travel?phase/30u:phase<travel+950u?scroll_title.limit:
+         phase<2*travel+950u?(2*travel+950u-phase)/30u:0;
+    if(px==scroll_title.offset)return;
+    scroll_title.offset=px;
+    int row=g.pos%3,cy=CARD_Y+row*CARD_DY+32;
+    box(TITLE_LEFT,cy-12,TITLE_SPAN,24,PAPER);
+    title_slice(g.cards[row].title,cy,px);
+    gm_damage(TITLE_LEFT,cy-12,TITLE_SPAN,24);
+}
 SEC(11) static void card(int n,int y,int on){
     U b=panel(CARD_X,y,CARD_W,CARD_H,on),c=on?INK:TEXT;
     U accent=on?DARK:LABEL,muted=on?SOFTINK:SOFT;
     Card *p=&g.cards[n%3];char num[8];number(num,n+1,3);
     avatar(n,y+17);
-    line(p->title,144,y+32,273,c,b,1);
+    if(on){
+        int width=text_run(p->title,0,0,0,0,INK,PAPER,1,MEASURE_RUN);
+        scroll_title.limit=width>TITLE_SPAN?width-TITLE_SPAN:0;
+        scroll_title.offset=0;
+        scroll_title.started=clockms();
+        title_slice(p->title,y+32,0);
+    }else line(p->title,TITLE_LEFT,y+32,TITLE_RIGHT,c,b,1);
     int x=144;
     if(p->name[0]){
         x=line(p->name,x,y+58,218,accent,b,0);
@@ -619,6 +668,7 @@ SEC(11) static void card(int n,int y,int on){
     else put(A_DESC+!!p->intro+(p->overlay?2:0),70,y+124,muted,b);
 }
 SEC(11) static void roster(int focus,int page,int partial){
+    scroll_title.limit=0;
     int count=cap(TOTAL,0,128);
     if(!partial){head(1,4);counter(page+1,count?(count+2)/3:1);}
     for(int j=0;j<3;j++){
@@ -747,6 +797,9 @@ SEC(12) static void device(int f){
         arrow(258,y+25,i?-1:1,i==f?INK:TEXT);
     }
 }
+
+
+
 void gm_dialog(const char *title,const char *sub,int yes){
     backdrop(GM_DRAWER);
     head(g.scene==2?2:S->app_page?7:0,g.scene==2?2:S->app_page?4:0);
@@ -989,7 +1042,7 @@ SEC(15) void render(U force){
     int changed=force||scene!=S->last||token!=S->token||arg!=S->option||page!=S->sub||g.mode!=S->mode;
     if(!changed){
         if(S->active==ENTER)bring(scene,pos,0);
-        else if(scene==1&&S->active)rail(pos,0,0);
+        else if(scene==1){if(S->active)rail(pos,0,0);else title_tick();}
         else if(S->active>=FOCUS){
             U moving=S->active;
             motion_frame(scene,pos,edit,arg);
@@ -1058,4 +1111,20 @@ void gm_battery(void){
     U c=S->charging?0x25db76:off;
     for(int i=0;i<8;i++){box(x+82-i/2,9+i,6,1,c);box(x+82-i/2,16+i,6-i*5/7,1,c);}
     gm_damage(x,7,92,23);
+}
+
+void bili_wait(H *fb,int lost){
+    H *old=S->fb;S->fb=fb;
+    for(int i=0;i<360*640;i++)fb[i]=rgb(0x0d1620);
+    line("GUNMU OS     /     USB",28,50,346,0x68ddf4,0x0d1620,0);
+    line("哔哩哔哩",28,194,342,0xff80ab,0x0d1620,1);
+    line(lost?"连接断开，等待重连":"等待电脑连接",28,241,342,0xf7f9fa,0x0d1620,1);
+    line("请用数据线连接电脑",28,297,342,0xbed1dd,0x0d1620,0);
+    line("打开滚木哔哩哔哩上位机",28,328,342,0xbed1dd,0x0d1620,0);
+    line("长按 4 退出",28,582,342,0x68ddf4,0x0d1620,0);
+    S->fb=old;
+}
+
+void gm_print16(H*fb,int x,int y,int end,const char*s,U color,int big){
+ H *old=S->fb;S->fb=fb;line(s,x,y,end,color,GLASS,big);S->fb=old;
 }

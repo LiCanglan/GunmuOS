@@ -1,34 +1,33 @@
-# 滚木 OS 7 LX7 · RTOS 与 Linux
+# 滚木 OS 7 · LX7P
 
-主系统采用 RTOS，带 Linux 应用兼容组件和 GMA 1.1。
+保留 Linux 应用兼容层，可从工具箱一键导入子系统。
 
-适用于嘉立创 0.3.1、360 × 640、128 MiB W25N01GV。F1C100S 和 F1C200S 共用同一套发行包。烧写器分别为 NAND 和 TF 选择屏幕。
-
-从 LX3 至 LX6 内置盘系统升级，选下方对应屏幕的 OTA，解压后将唯一的 EPU 放进内置盘 update 目录，在「应用 → 系统维护 → 固件更新」核对型号。保留根目录已有的 LX3 linux.gmx。TF 版使用镜像内的 linux-tf.gmx，两者不能混用。
-
-首次安装请完整解压发行包，阅读 README 后再运行 ArkEPass-Flasher.exe。全新烧录会清空内置盘，制卡会覆盖整张卡。
+真机测试版，适用于嘉立创 0.3.1、360 × 640、128 MiB W25N01GV。F1C100S 和 F1C200S 共用一个包。桌面端已离线检查三屏选择、插件装卸及协议编解码，尚未完成真机联调。
 
 | 下载 | 大小 |
 |---|---:|
-| [完整发行包，含刷写器、NAND 和 TF](https://github.com/LiCanglan/GunmuOS/releases/download/lx7/GunmuOS-7-LX7-Release.zip) | 48.65 MiB |
-| [瀚彩 HSD 升级包](https://github.com/LiCanglan/GunmuOS/releases/download/lx7/GunmuOS-7-LX7-HSD.zip) | 4.52 MiB |
-| [京东方 BOE 升级包](https://github.com/LiCanglan/GunmuOS/releases/download/lx7/GunmuOS-7-LX7-BOE.zip) | 4.52 MiB |
-| [老王 WANG 升级包](https://github.com/LiCanglan/GunmuOS/releases/download/lx7/GunmuOS-7-LX7-WANG.zip) | 4.52 MiB |
-| [系统源码、TF 差异和构建依赖](https://github.com/LiCanglan/GunmuOS/releases/download/lx7/GunmuOS-7-LX7-Source.tar.gz) | 220.06 MiB |
+| [完整发行包，含 Windows 工具箱、板载固件、TF 镜像和双端网络桥](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-p9p/GunmuOS-7-LX7P-Release.zip) | 71.00 MiB |
+| [瀚彩 HSD 屏板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-p9p/GunmuOS-7-LX7P-HSD.zip) | 4.62 MiB |
+| [老王 WANG 屏板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-p9p/GunmuOS-7-LX7P-WANG.zip) | 4.62 MiB |
+| [京东方 BOE 屏板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-p9p/GunmuOS-7-LX7P-BOE.zip) | 4.62 MiB |
+| [两套固件与工具箱的完整构建包](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-p9p/GunmuOS-LX7P-P9P-Source.tar.gz) | 218.80 MiB |
 
-[SHA-256 校验清单](SHA256SUMS.txt)
+[下载校验清单](SHA256SUMS.txt) · [构建说明及上游来源](../BUILD.md) · [共用工具箱源码](../LX7/flasher)
 
-## 源码
+## 安装与升级
 
-[内置盘工程](system) · [TF 差异](tf-overlay) · [刷写器](flasher)
+1. 先备份素材、应用和存档。完整解压，在 Windows x64 运行 ArkEPass-Flasher.exe。板载和 TF 分别选择实际屏幕，默认瀚彩 HSD。工具箱使用 WebView2。
+2. 同系列且板载分区兼容时，可将对应屏幕 OTA 中的 EPU 放进内置盘 update 目录，从「应用 → 系统维护」更新。OTA 不能代替首次安装。TF 版请用完整包制卡。
+3. FEL 模式下只连接一台待刷设备。全新烧录、批量预配置会清空板载盘，制卡会覆盖目标卡。「保留素材升级」仅适用于兼容分区。RAM 模式显示任务已发送后仍需供电，以设备完成校验并启动为准。
 
+## 一键导入 Linux 子系统
 
-在 Linux 文件系统解压完整源码包，使用 Bash、CMake、Ninja、Python 3、GNU Arm Embedded 工具链（含 newlib）。执行 `bash build-lx7.sh HSD`，可将 HSD 换成 BOE 或 WANG。JOBS 控制并行度。构建不连接硬件。
+升级到 LX7P 后进入设备管理 WebUSB。关闭其他占用该设备的网页和网络桥，在「应用商店与拓竹」选择板载或 TF，点「一键导入 Linux 子系统」。工具会选择 linux.gmx 或 linux-tf.gmx。至少预留 4 MiB。相同文件跳过写入。版本不同时先临时上传并回读，再把旧文件保留为 .bak。已有同名备份时需先移走。随包 TF 镜像已保留 Linux 组件。
 
-- system 为内置盘工程，tf-overlay 包含 TF 版本的四个差异文件。脚本分别生成 build-system-屏幕和 build-tf-system-屏幕下的 images。
-- gm-net 收录 TLS 和熵源依赖。已将构建路径改为相对路径。flasher 为 Windows 刷写器源代码。
-- linux 目录保留 LX7 沿用的两份 LX3 兼容组件、初始化代码、配置和打包脚本。gmlx3 用于内置盘，gmtf3 用于 TF。发布镜像请用对应版本，切勿混用。重新制作兼容组件还需要外部原版根文件系统、内核、设备树和交叉工具链。card 中的制卡脚本是工程参考，依赖原测试目录和 ARM 仿真环境。普通用户直接下载发行包中的成品卡镜像。
-- system 内早期版本的项目说明仅作历史参考。第三方代码适用各自的许可。
+## 应用与插件
 
+将 USB 设为设备管理 WebUSB，在「应用商店与拓竹」中选择板载或 TF，勾选应用并安装。TF 独立启动请选 TF。原生插件限定为本版配套的 USB 投屏、电脑性能监控、拓竹副屏、视频播放器、图片查看器和电子书阅读器。投屏与性能监控走 RNDIS。媒体类插件需有可读素材。
+
+哔哩哔哩使用 [滚木版 1.3](../Bili/README.md)。支持直接播放和下载离线播放。升级仅更新 main.gma 和 appconfig.json。卸载会删除目标盘中的应用目录和其中的个人数据。使用电脑联网时请先完成文件操作，再启动滚木网络桥。
 
 [返回系统目录](../README.md)

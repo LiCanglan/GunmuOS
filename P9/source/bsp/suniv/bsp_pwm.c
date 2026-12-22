@@ -16,6 +16,7 @@
 #define PWM0_PERIOD_CYCLES  240U
 
 static uint8_t s_cur_duty = 0;
+static volatile uint8_t splash_active;
 
 void bsp_pwm0_init(void)
 {
@@ -34,6 +35,7 @@ void bsp_pwm0_init(void)
     REG32(PWM_CH0_PRD_REG) = ((PWM0_PERIOD_CYCLES - 1U) << 16) | 0U;
     REG32(PWM_CTRL_REG) = PWM_PRESCAL_BYPASS | PWM_ACT_STATE | PWM_CLK_GATING | PWM_EN;
     s_cur_duty = 0;
+    splash_active = 0;
 }
 
 void bsp_pwm0_set_backlight(uint8_t duty_0_to_255)
@@ -58,6 +60,7 @@ uint8_t bsp_pwm0_get_backlight(void)
 
 void bsp_pwm0_set_brightness_level(int level_1_to_9)
 {
+    if (splash_active) return;
     /* Matches epass.dtsi brightness-levels = <0 4 8 16 32 64 128 196 220 255> */
     static const uint8_t curve[10] = { 0, 4, 8, 16, 32, 64, 128, 196, 220, 255 };
     if (level_1_to_9 < 0) {
@@ -66,4 +69,17 @@ void bsp_pwm0_set_brightness_level(int level_1_to_9)
         level_1_to_9 = 9;
     }
     bsp_pwm0_set_backlight(curve[level_1_to_9]);
+}
+
+/* UI init also reapplies the configured level. Do not persist this override. */
+void bsp_pwm0_splash_begin(void)
+{
+    splash_active = 1;
+    bsp_pwm0_set_backlight(255);
+}
+
+void bsp_pwm0_splash_end(int level)
+{
+    splash_active = 0;
+    bsp_pwm0_set_brightness_level(level);
 }

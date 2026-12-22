@@ -21,6 +21,9 @@
 #include "next_ui/ui_status_bar_next.h"
 #include "epass_apps/epass_apps_rtos.h"
 #include "mpy_app_host.h"
+#include "render/mediaplayer.h"
+extern mediaplayer_t g_mediaplayer;
+extern void mediaplayer_release_dma(mediaplayer_t *);
 #include "vfs_storage.h"
 #include "ota_updater.h"
 #include "core.h"
@@ -120,7 +123,9 @@ static void catalog(void){
         const prts_operator_entry_t *o=g_prts.operators[g.page*3+j];
         if(!o)continue;
         Card *c=&g.cards[j];
-        snprintf(c->title,sizeof(c->title),"%.40s",o->operator_name);
+        _Static_assert(sizeof(c->title)==sizeof(o->operator_name),"catalog title size");
+        memcpy(c->title,o->operator_name,sizeof(c->title));
+        c->title[sizeof(c->title)-1]=0;
         snprintf(c->note,sizeof(c->note),"%.256s",o->description);
         snprintf(c->icon,sizeof(c->icon),"%.128s",o->icon_path);
         c->intro=o->intro_video.enabled;
@@ -183,8 +188,12 @@ static void read_config(void){
     }
     gm_tune=S->set.word;
     if(ECO && g.values[0]>4)g.values[0]=4;
-    bsp_pwm0_set_brightness_level(g.values[0]);
     select_colors();
+}
+/* Preserve the existing power-on minimum of level 1 and the Eco limit. */
+int gm_run_brightness(void){
+    const syscfg_data_t *cfg=vfs_get_syscfg();
+    return cap(cfg?cfg->brightness:6,1,ECO?4:9);
 }
 static int save(void){
     syscfg_data_t *c=vfs_get_syscfg();
@@ -206,11 +215,11 @@ static int save(void){
 }
 void gm_welcome(uint16_t *fb,unsigned count){
     S->font=gm_art; S->ram=gm_ram.mib;
-    
+
     g.sd=vfs_storage_is_sd_mounted();S->apps=apps;
     read_config();
     if(!init_panel())return;
-    S->crc=syscfg_crc32("GunmuOS-7.0-P9",14);
+    S->crc=syscfg_crc32("GunmuOS-7.0-P9P",15);
     authorization(count);
     scan_boot(50);
     memcpy(fb,S->fb,360*640*2);
@@ -247,6 +256,7 @@ static void list_apps(void){
     for(int i=0;i<mpy_app_host_count();i++){
         const mpy_app_entry_t *m=mpy_app_host_get(i);
         if(!m)continue;
+        if(S->app_count>=APP_MAX-BUILTINS)break;
         int id=m->action;
         if(id>BUILTINS)continue;
         int native=id>0;
@@ -262,6 +272,13 @@ static void list_apps(void){
             snprintf(a->title,sizeof(a->title),"%s",builtins[target].title);
         }else{
             snprintf(a->title,sizeof(a->title),"%s",m->name);
+            if(id==APP_EPAPP){
+                kind="EPAPP";
+                if(strstr(m->script_path,"/video_player/"))used|=1U<<1;
+                if(strstr(m->script_path,"/image_viewer/"))used|=1U<<2;
+                if(strstr(m->script_path,"/ebook_reader/"))used|=1U<<3;
+            }
+            if(id==APP_GMA)kind="GMA / 本机";
             if(id==APP_INCOMPLETE)kind="文件不全";
             else if(id==APP_WRONG_PANEL)kind="屏幕不匹配";
             else if(id==APP_TOO_LARGE)kind="脚本过大";
@@ -305,6 +322,7 @@ static void run_app(void){
 #else
     if(i==4){prompt(4);return;}
 #endif
+
     if(i>=5&&i<=8){
         char id[2]={'0'+i-5,0};
         if(epass_apps_request_launch(EPASS_APP_GM_PLAY,id)){restore=i+1;drop();}
@@ -316,7 +334,12 @@ static void run_app(void){
         if(!m||m->action==APP_INCOMPLETE)S->app_error=3;
         else if(m->action==APP_WRONG_PANEL)S->app_error=4;
         else if(m->action==APP_TOO_LARGE)S->app_error=5;
-        else if(m->action!=APP_SCRIPT)S->app_error=2;
+        else if(m->action==APP_GMA||m->action==APP_EPAPP){
+            if(usb_service_is_transfer_active()){prompt(5);return;}
+            if(epass_apps_request_launch(EPASS_APP_GM_PLAY,m->script_path)){restore=i+1;drop();return;}
+            S->app_error=1;
+        }
+        else if(m->action!=APP_SCRIPT)S->app_error=m->is_bg?1:2;
         else if(!mpy_app_host_launch(i-BUILTINS)){drop();return;}
         else S->app_error=1;
         force=1;return;
@@ -331,7 +354,7 @@ static void handle_dialog(int dir,int ok,int back){
     if(dir){if(modal<5){yes=!yes;force=1;}return;}
     unsigned action=modal;
     modal=0;force=1;
-    if(back||!ok||!yes||action>=5)return;
+    if(back||!ok||!yes||action==5||action==6)return;
     if(usb_service_is_transfer_active()){prompt(5);return;}
     if(action==1)epass_safe_reboot();
     if(action==2)app_leave(0,EXITCODE_SHUTDOWN);
@@ -488,6 +511,7 @@ static void select_key(unsigned k){
     }
 }
 bool gm_key(unsigned k){
+    if(modal==9 && opened)return true;
     if(!ready || (!opened && screens_current()!=SCREEN_SPINNER))return false;
     if(k!=EPASS_LV_KEY_HOME && k!=LV_KEY_ESC && k!=LV_KEY_ENTER && k!=LV_KEY_RIGHT && k!=LV_KEY_LEFT)return false;
     if(!opened && k==LV_KEY_ENTER)return false;
@@ -507,9 +531,24 @@ static void battery(void){
         if(++strikes>=6 && !usb_service_is_transfer_active())app_leave(0,EXITCODE_SHUTDOWN);
     }else strikes=0;
 }
+static volatile unsigned remote_page;
+void gm_remote_page(unsigned page){remote_page=page;}
+void gm_before_app(void){
+    remote_page=0;
+    if(opened){restore=1;drop();}
+}
 void gm_pump(void){
     if(!ready)return;
     U now=clockms();
+    unsigned requested=remote_page;
+    if(requested && screens_current()==SCREEN_SPINNER){
+        remote_page=return_home=0;
+        if(requested==1)drop();
+        else if(requested==2)menu();
+        else if(requested==3){menu();if(opened)list_apps();}
+        else if(requested==4)view(6,0);
+        else if(requested==5)view(2,1);
+    }
     if(return_home && screens_current()==SCREEN_SPINNER){return_home=0;menu();}
     if(key_head!=key_tail){
         unsigned k=key_queue[key_head];key_head=(key_head+1U)&7U;
@@ -524,8 +563,8 @@ void gm_pump(void){
     if(modal){
         if(refresh&&!force)gm_battery();
         if(force){
-            const char *titles[]={"","重启系统","关闭电源","格式化存储卡","进入恢复模式","操作未完成","恢复模式"};
-            gm_dialog(titles[modal],modal==6?"按住操作键开机":modal==3?"将清空存储卡，请先备份":modal==5?"请检查介质和传输状态":"请选择是否继续",modal>=5?-1:(int)yes);
+            const char *titles[]={"","重启系统","关闭电源","格式化存储卡","进入恢复模式","操作未完成","恢复模式","启动 Linux"};
+            gm_dialog(titles[modal],modal==6?"按住操作键开机":modal==3?"将清空存储卡，请先备份":modal==5?"请检查介质和传输状态":"请选择是否继续",(modal==5||modal==6)?-1:(int)yes);
             gm_damage(0,0,GM_DRAWER,640);
         }
     }else{

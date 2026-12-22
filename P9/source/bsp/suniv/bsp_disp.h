@@ -41,6 +41,7 @@ void bsp_disp_set_swap_br(bool swap_br);
 void bsp_disp_set_yflip(bool enable);
 bool bsp_disp_get_yflip(void);
 void bsp_disp_get_panel_size(uint32_t *out_w, uint32_t *out_h);
+void bsp_disp_get_safe_size(uint32_t *, uint32_t *);
 void bsp_disp_layer_config(int layer, int zpos, disp_pixfmt_t fmt,
                            uint32_t x, uint32_t y, uint32_t w, uint32_t h,
                            uint32_t pitch_bytes, const void *dma_buf,

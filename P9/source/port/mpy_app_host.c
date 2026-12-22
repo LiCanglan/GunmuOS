@@ -396,11 +396,13 @@ static bool identify(mpy_app_entry_t *e, const char *base, const char *file, cJS
     if (f_stat(e->script_path,&info)!=FR_OK || (info.fattrib & AM_DIR) || !info.fsize)
         return false;
     if (root && !fits_panel(root)) e->action=APP_WRONG_PANEL;
+    else if(root && !strcmp(field(root,"runtime"),"gma") && !strcmp(file,"main.gma")) e->action=APP_GMA;
     else if (script_name(file)) e->action=info.fsize>256*1024 ? APP_TOO_LARGE : APP_SCRIPT;
     else e->action=local_action(field(root,"uuid"));
     return true;
 }
 
+#include "epass_apps/gm_plugins.inc"
 static void scan_apps_dir(const char *ff_dir)
 {
     DIR dir;
@@ -425,6 +427,23 @@ static void scan_apps_dir(const char *ff_dir)
             cJSON *root=manifest(base,"appconfig.json",&exists);
             bool web=exists;
             if (!exists) root=manifest(base,"app.json",&exists);
+            if(!exists){
+                root=manifest(base,"manifest.json",&exists);
+                if(exists){
+                    int ok=0;
+                    for(unsigned idx=0;root&&idx<sizeof(gm_plugins)/sizeof(gm_plugins[0]);++idx){
+                        if(strcmp(fno.fname,gm_plugins[idx].slug)||strcmp(field(root,"slug"),fno.fname))continue;
+                        if(!identify(e,base,"app.epapp",NULL))break;
+                        e->action=APP_EPAPP;
+                        snprintf(e->name,sizeof e->name,"%.47s",field(root,"name"));
+                        snprintf(e->desc,sizeof e->desc,"%.159s",field(root,"desc"));
+                        ok=1;break;
+                    }
+                    cJSON_Delete(root);
+                    if(ok)s_app_count++;
+                    continue;
+                }
+            }
             if (!exists) {
                 if (!identify(e,base,"main.py",NULL) && !identify(e,base,"main.mpy",NULL)) continue;
             } else {
