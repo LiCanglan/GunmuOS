@@ -483,6 +483,7 @@ void epapp_unload(epapp_loaded_t *mod)
 #ifndef EPASS_HOST_TEST
 
 #include "gm_plugins.inc"
+#include "gmnet.inc"
 extern int mbedtls_sha256(const unsigned char *,size_t,unsigned char *,int);
 static int gm_valid_plugin(const char *path,const uint8_t *pkg,size_t size){
     for(unsigned i=0;i<sizeof(gm_plugins)/sizeof(gm_plugins[0]);++i){
@@ -546,6 +547,8 @@ int epapp_run_file(const char *ff_path, int argc, char **argv)
            ff_path, (unsigned long)mod.entry_addr, (unsigned long)mod.mem_size,
            (unsigned long)mod.reloc_count, (unsigned long)mod.veneer_count);
 
+    int network=gn_begin(gm_plugins[idx].slug);
+    if(network<0){epapp_unload(&mod);return -7;}
     int app_rc = 0;
     if (mod.flags & EPAPP_FLAG_ARGV) {
         typedef int (*epapp_argv_fn_t)(int, char **);
@@ -557,6 +560,7 @@ int epapp_run_file(const char *ff_path, int argc, char **argv)
         app_rc = fn();
     }
 
+    if(network)gn_end();
     epapp_unload(&mod);
     printf("[epapp] unloaded %s (rc=%d)\n", ff_path, app_rc);
     return app_rc;

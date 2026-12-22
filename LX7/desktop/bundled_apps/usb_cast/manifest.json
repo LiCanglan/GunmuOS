@@ -1,0 +1,12 @@
+{
+  "slug": "usb_cast",
+  "name": "USB 副屏投屏",
+  "desc": "滚木网络 · 电脑确认后自动投屏，断开后自动重连",
+  "version": "1.1.1",
+  "entry": "app_usb_cast_main",
+  "needs_file": false,
+  "exts": [],
+  "default_file": "",
+  "size": 14588,
+  "crc32": "0x13934346"
+}

@@ -203,18 +203,18 @@ extern void memmove(void);
 extern void memset(void);
 extern void mkdir(void);
 extern void nalu_next_annexb(void);
-extern void net_cast_is_connected(void);
-extern void net_cast_recv(void);
-extern void net_cast_send_ctrl(void);
-extern void net_cast_start(void);
-extern void net_cast_stop(void);
-extern void net_service_get_status(void);
-extern void net_service_set_pcmon_cb(void);
-extern void net_tcp_close_ch(void);
-extern void net_tcp_connect_ch(void);
-extern void net_tcp_recv_ch(void);
-extern void net_tcp_send_ch(void);
-extern void net_tunnel_acquire_ch(void);
+extern void gn_net_cast_is_connected(void);
+extern void gn_net_cast_recv(void);
+extern void gn_net_cast_send_ctrl(void);
+extern void gn_net_cast_start(void);
+extern void gn_net_cast_stop(void);
+extern void gn_net_service_get_status(void);
+extern void gn_net_service_set_pcmon_cb(void);
+extern void gn_net_tcp_close_ch(void);
+extern void gn_net_tcp_connect_ch(void);
+extern void gn_net_tcp_recv_ch(void);
+extern void gn_net_tcp_send_ch(void);
+extern void gn_net_tunnel_acquire_ch(void);
 extern void opendir(void);
 extern void printf(void);
 extern void puts(void);
@@ -246,8 +246,8 @@ extern void strtoull(void);
 extern void ui_host_is_landscape(void);
 extern void ui_host_set_landscape(void);
 extern void unlink(void);
-extern void usb_service_enter_temp_rndis(void);
-extern void usb_service_restore_temp_mode(void);
+extern void gn_usb_service_enter_temp_rndis(void);
+extern void gn_usb_service_restore_temp_mode(void);
 extern void usleep(void);
 extern void vPortEnterCritical(void);
 extern void vPortExitCritical(void);
@@ -478,18 +478,18 @@ const epapp_sym_t g_epapp_symtab[] = {
     { "memset", (const void *)&memset },
     { "mkdir", (const void *)&mkdir },
     { "nalu_next_annexb", (const void *)&nalu_next_annexb },
-    { "net_cast_is_connected", (const void *)&net_cast_is_connected },
-    { "net_cast_recv", (const void *)&net_cast_recv },
-    { "net_cast_send_ctrl", (const void *)&net_cast_send_ctrl },
-    { "net_cast_start", (const void *)&net_cast_start },
-    { "net_cast_stop", (const void *)&net_cast_stop },
-    { "net_service_get_status", (const void *)&net_service_get_status },
-    { "net_service_set_pcmon_cb", (const void *)&net_service_set_pcmon_cb },
-    { "net_tcp_close_ch", (const void *)&net_tcp_close_ch },
-    { "net_tcp_connect_ch", (const void *)&net_tcp_connect_ch },
-    { "net_tcp_recv_ch", (const void *)&net_tcp_recv_ch },
-    { "net_tcp_send_ch", (const void *)&net_tcp_send_ch },
-    { "net_tunnel_acquire_ch", (const void *)&net_tunnel_acquire_ch },
+    { "net_cast_is_connected", (const void *)&gn_net_cast_is_connected },
+    { "net_cast_recv", (const void *)&gn_net_cast_recv },
+    { "net_cast_send_ctrl", (const void *)&gn_net_cast_send_ctrl },
+    { "net_cast_start", (const void *)&gn_net_cast_start },
+    { "net_cast_stop", (const void *)&gn_net_cast_stop },
+    { "net_service_get_status", (const void *)&gn_net_service_get_status },
+    { "net_service_set_pcmon_cb", (const void *)&gn_net_service_set_pcmon_cb },
+    { "net_tcp_close_ch", (const void *)&gn_net_tcp_close_ch },
+    { "net_tcp_connect_ch", (const void *)&gn_net_tcp_connect_ch },
+    { "net_tcp_recv_ch", (const void *)&gn_net_tcp_recv_ch },
+    { "net_tcp_send_ch", (const void *)&gn_net_tcp_send_ch },
+    { "net_tunnel_acquire_ch", (const void *)&gn_net_tunnel_acquire_ch },
     { "opendir", (const void *)&opendir },
     { "printf", (const void *)&printf },
     { "puts", (const void *)&puts },
@@ -521,8 +521,8 @@ const epapp_sym_t g_epapp_symtab[] = {
     { "ui_host_is_landscape", (const void *)&ui_host_is_landscape },
     { "ui_host_set_landscape", (const void *)&ui_host_set_landscape },
     { "unlink", (const void *)&unlink },
-    { "usb_service_enter_temp_rndis", (const void *)&usb_service_enter_temp_rndis },
-    { "usb_service_restore_temp_mode", (const void *)&usb_service_restore_temp_mode },
+    { "usb_service_enter_temp_rndis", (const void *)&gn_usb_service_enter_temp_rndis },
+    { "usb_service_restore_temp_mode", (const void *)&gn_usb_service_restore_temp_mode },
     { "usleep", (const void *)&usleep },
     { "vPortEnterCritical", (const void *)&vPortEnterCritical },
     { "vPortExitCritical", (const void *)&vPortExitCritical },

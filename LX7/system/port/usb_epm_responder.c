@@ -446,7 +446,8 @@ static void handle_devinfo(epm_responder_t *r, uint32_t req_id)
         { "model",            "GunmuOS LX7P / JLC 0.3.1" },
         { "kernel",           "FreeRTOS 11.3.3" },
         { "rootfs",           "NAME=\"ArkEPass FreeRTOS\"\nVERSION=\"Next-1.0\"\nID=epass-rtos\n" },
-        { "app",              "Gunmu-LX7P-EPAPP1-GMA11" },
+        { "app",              "Gunmu-LX7P-EPAPP1-GMA11-GN2" },
+        { "cast_ver",         "111" },
         { "sd_mounted",       sd_mounted_buf },
         { "nand_total_bytes", nand_tot_buf },
         { "nand_free_bytes",  nand_free_buf },
@@ -455,7 +456,7 @@ static void handle_devinfo(epm_responder_t *r, uint32_t req_id)
         { "platform",         "suniv-freertos" },
         { "arch",             "armv5tejl" },
     };
-    send_kv(r, EPM_MSG_DEVINFO, req_id, kvs, 11U);
+    send_kv(r, EPM_MSG_DEVINFO, req_id, kvs, sizeof kvs / sizeof kvs[0]);
 }
 
 typedef struct {
@@ -1053,7 +1054,9 @@ static void dispatch_frame(epm_responder_t *r, uint16_t type, uint32_t req_id,
     case EPM_MSG_FETCH: {
         extern unsigned gm_net_rx(const uint8_t *,unsigned,uint8_t *);
         static uint8_t ack[6200];
-        unsigned size=gm_net_rx(payload,plen,ack);
+        extern unsigned gn_exchange(const uint8_t *,unsigned,uint8_t *);
+        unsigned size=gn_exchange(payload,plen,ack);
+        if(!size) size=gm_net_rx(payload,plen,ack);
         (void)send_frame(r,EPM_MSG_FETCH_ACK,req_id,ack,size);break;
     }
 #endif

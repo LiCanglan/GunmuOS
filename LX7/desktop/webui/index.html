@@ -1,0 +1,84 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>滚木刷写器</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;--accent:#baf76c;--line:#34383d;--text:#ecf0ef;--muted:#a2a9ac}body{margin:0;color:var(--text);background:#101214;font:14px/1.6 "Microsoft YaHei UI",sans-serif}button,select{font:inherit;background:#23272b;border:1px solid var(--line);border-radius:9px;color:inherit;padding:8px 16px;cursor:pointer}button:hover{border-color:#a3aaae;background:#2c3035}button:disabled,select:disabled{opacity:.4;cursor:default}button:focus-visible{outline:2px solid var(--accent)}[hidden]{display:none!important}.row,header,footer,nav,.tag,.split{display:flex;align-items:center;gap:10px}.split,header,footer{justify-content:space-between}.row{flex-wrap:wrap}header{height:76px;border-bottom:1px solid var(--line);padding:0 5%;background:#17191b}header strong{font-size:19px;letter-spacing:.3px}header svg{width:35px;height:35px}nav{height:100%;gap:28px}nav button{background:none!important;border:0;border-bottom:3px solid transparent;border-radius:0;height:100%;color:var(--muted);padding:0 8px;font-weight:600}nav .sel{background:none;color:var(--accent);border-color:var(--accent)}main{width:90%;max-width:1120px;margin:24px auto 136px}h1{font-size:27px;margin:0 0 3px}h2{font-size:16px;margin:0 0 15px}p{padding:0;margin:0;color:var(--muted)}small,.tag{font:12px/1.6 Consolas,monospace;letter-spacing:.5px;color:var(--muted)}.tag{background:#252b26;border:1px solid #3d5130;color:var(--accent);padding:4px 10px;border-radius:6px}.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:18px;margin-top:21px}.box{background:#191c1f;border:1px solid #2d3135;border-radius:16px;padding:22px}.step{color:var(--accent);margin-right:10px;font:600 14px Consolas}label{display:block;color:#afb6b9;margin:18px 0 9px;font-size:13px}.seg{display:flex;gap:5px;padding:4px;background:#111416;border-radius:12px}.seg button{flex:1;color:#b2bbbf;border:1px solid transparent;background:none;padding:8px 14px;white-space:nowrap}.seg .sel,.sel{background:#30363a;border-color:#434b4e;color:white}.sel:not(nav button){color:var(--accent);border-color:#597144}.info{overflow-wrap:anywhere;padding:11px 14px;margin:14px 0;color:#b8c2c5;background:#121416;border-radius:9px;font-size:13px}.primary{background:var(--accent);border:0;color:#142409;font-weight:bold}.primary:hover{background:#d5ffa0}.warn{color:#ffae93}.sep{height:1px;background:var(--line);margin:21px 0}aside{display:flex;flex-direction:column;gap:14px}aside .primary{width:100%;padding:12px;font-size:15px;margin-top:auto}#status{font-weight:bold;font-size:19px}.led{display:inline-block;width:8px;height:8px;background:#747b80;border-radius:50%;margin-right:8px}.led.ok{background:var(--accent);box-shadow:0 0 10px #bcf87d60}#apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.app{text-align:left;display:flex;align-items:center;gap:13px;background:#1a1d20;padding:13px;border-radius:12px}.app img{width:45px;height:45px;border-radius:10px}.app strong{display:block;font-size:15px}.app small{display:block;font:12px/1.7 "Microsoft YaHei UI";letter-spacing:0}.app i{margin-left:auto;min-width:21px;height:21px;border-radius:50%;border:1px solid #51575b}.app.sel i{background:var(--accent);color:#102208;text-align:center;font-style:normal;line-height:21px}.app em{font-size:11px;color:var(--accent);font-style:normal;margin-left:6px}.sub{font-size:13px}footer{background:#181b1eff;position:fixed;bottom:0;left:0;width:100%;padding:14px 5%;border-top:1px solid var(--line);z-index:3}progress{display:block;width:100%;height:6px;margin-top:9px;accent-color:var(--accent)}#notice{position:fixed;bottom:84px;right:5%;max-width:75%;border-radius:10px;padding:12px 18px;background:#edf6e1;color:#18220f;box-shadow:0 10px 40px #0006;z-index:5}dialog{background:#1b1f22;color:white;border:1px solid #555;border-radius:14px;width:min(780px,95vw)}dialog::backdrop{background:#000a}pre{white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto}select{width:100%}@media(max-width:800px){.grid,#apps{grid-template-columns:1fr}main{margin-top:16px}nav{gap:6px}header .tag{display:none}.split{flex-wrap:wrap}.seg button{padding:7px}.box{padding:15px}}
+</style>
+<header><div class=row><svg viewBox="0 0 40 40" fill="none" stroke="#baf76c" stroke-width="4" stroke-linejoin="round"><path d="M34 14 20 6 5 14v13l15 8 15-8v-7L20 28l-8-4v-7l8-4 6 4-7 4"/></svg><strong>滚木刷写器</strong><span id=edition class=tag></span></div><nav><button id=fw class=sel onclick="page(false)">固件刷写</button><button id=shop onclick="page(true)">应用商店</button></nav></header>
+<main><section id=flash><div class=split><div><h1>安装滚木 OS</h1><p>嘉立创 0.3.1　/　F1C100S · F1C200S</p></div><div class=seg id=modes><button onclick="mode(0)">板载 NAND</button><button onclick="mode(1)">TF 制卡</button><button onclick="mode(2)">批量刷写</button></div></div>
+<div class=grid><div class=box><div class=split><h2><span class=step>01</span>选择屏幕与固件</h2><button id=pick class=sub onclick="send(sd()?'/api/sd/pick-img':'/api/flash/pick-fw')">本地文件…</button></div>
+<div id=brands class=seg><button data-b=HSD>瀚彩 HSD</button><button data-b=WANG>老王 WANG</button><button data-b=BOE>京东方 BOE</button></div><div id=summary class=info></div>
+<div id=nand><label>写入方式</label><div id=engines class=seg><button onclick="config('turbo_ram',true)">RAM 快速刷写</button><button onclick="config('turbo_ram',false)">经典 FEL</button></div><label>数据处理</label><div id=strategy class=seg><button onclick="config('factory_clean',false)">保留素材升级</button><button onclick="config('factory_clean',true)">全盘擦除</button></div></div>
+<div id=card hidden><label>可移动磁盘</label><select id=disks onchange="send('/api/sd/select',{index:this.selectedIndex})"></select><div class=row style="margin-top:14px"><button onclick="send('/api/sd/refresh')">重新检测</button><button id=admin onclick="send('/api/sd/elevate')">以管理员身份重新打开</button></div></div>
+<div id=batch hidden><p>按所选屏幕写入出厂配置。启动连刷后，每台接入的 FEL 设备都会清盘。</p><div class=info id=stats></div><button onclick="flashNow(true)" id=single>单次预配置</button> <button onclick="send('/api/batch/reset-count')">清零</button></div>
+</div><aside class=box><h2><span class=step>02</span>确认目标</h2><div><span class=led id=led></span><span id=status></span><p id=detail></p></div><div class=row id=fel><button onclick="send('/api/fel/probe')">检测设备</button><button onclick="send('/api/fel/reset')">复位</button><button onclick="send('/api/tools/zadig')">FEL 驱动</button></div><p id=hint class=sub></p><button id=start class=primary onclick="flashNow(false)">开始刷写</button></aside></div></section>
+<section id=store hidden><div class=split><div><h1>应用商店</h1><p id=device>请在通行证上打开设备管理 WebUSB</p></div><div class=row><button onclick="send('/api/epm/probe')">检测设备</button><div class=seg id=dest><button onclick="send('/api/apps/target',{to_sd:false})">板载</button><button onclick="send('/api/apps/target',{to_sd:true})">TF 卡</button></div></div></div>
+<div id=apps></div><div class="split row"><div class=row><button onclick="send('/api/apps/select-all',{selected:true})">全选</button><button onclick="send('/api/apps/select-all',{selected:false})">清空</button><button hidden id=lx onclick="send('/api/linux/import',{sd:S.apps.to_sd})">一键导入 Linux 子系统</button></div><div class=row><button id=remove class=warn onclick="install(false)">卸载</button><button id=install class=primary onclick="install(true)">安装选中</button></div></div></section></main>
+<footer><div style="flex:1"><div class=split><span id=stage>正在载入</span><small id=pct></small></div><progress max=100 id=progress value=0></progress></div><button style="margin-left:20px" onclick="$('logs').showModal()">操作日志</button></footer><dialog id=logs><div class=split><strong>操作日志</strong><button onclick="$('logs').close()">关闭</button></div><pre id=output></pre></dialog><div hidden id=notice></div>
+<script>
+const $=id=>document.getElementById(id),txt=(id,s)=>$(id).textContent=s,seg=(id,n)=>[...$(id).children].forEach((e,i)=>e.classList.toggle('sel',i===n))
+let S,M=location.search.includes('sd')?1:0,sd=()=>M===1,timer,busy=false,seq=0,appKey='',diskKey='',pending=0
+function toast(v){clearTimeout(timer);txt('notice',v);$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,4500)}
+async function send(path,body={}){
+ pending++
+ try{let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),v=await r.json();if(v.error||v.message)toast(v.error||v.message)}
+ catch(e){toast('连接失败，请重新打开刷写器')}finally{pending--;await refresh()}
+}
+function page(shop){$('store').hidden=!shop;$('flash').hidden=shop;$('shop').classList.toggle('sel',shop);$('fw').classList.toggle('sel',!shop);if(shop&&!busy)send('/api/epm/probe',{quiet:true})}
+function mode(m){if(busy||S?.batch.active)return;M=m;if(S)render(S);if(sd())send('/api/sd/refresh')}
+function config(k,v){send('/api/flash/config',{[k]:v})}
+for(let b of $('brands').children)b.onclick=()=>send('/api/brand',{code:b.dataset.b,sd:sd()})
+function flashNow(single){
+ if(!S||pending||busy)return
+ if(M===2&&S.batch.active)return send('/api/batch/toggle')
+ let disk=S.sd.disks[S.sd.selected]?.label
+ let msg=sd()?'将覆盖整张卡。请核对目标盘\n'+disk:M===2?'将清空'+(single?'当前设备':'随后接入的每台 FEL 设备')+'的全部板载数据。':S.flash.factory_clean?'将清空板载盘全部数据。':'仅适用于同系列兼容分区，确认已备份素材。'
+ if(confirm(msg+'\n\n'+$('summary').textContent+'\n\n确认继续？'))send(sd()?'/api/sd/write':M===2?'/api/batch/'+(single?'single':'toggle'):'/api/flash/start',{Label:disk})
+}
+function install(yes){
+ if(!S||pending||busy)return
+ if(!yes&&!confirm('卸载会删除'+(S.apps.to_sd?'TF 卡':'板载盘')+'所选应用及目录数据，确认继续？'))return
+ send('/api/apps/'+(yes?'install':'uninstall'))
+}
+function render(s){
+ S=s;busy=s.busy||s.apps.busy
+ const a=s.apps,f=s.flash,d=s.sd,v=sd()?d:f,active=s.batch.active,lock=busy||active
+ txt('edition',f.edition);seg('modes',M);seg('engines',f.turbo_ram?0:1);seg('strategy',f.factory_clean?1:0)
+ $('nand').hidden=M!==0;$('batch').hidden=M!==2;$('card').hidden=!sd();$('fel').hidden=sd();$('pick').hidden=M===2
+ for(let b of $('brands').children)b.classList.toggle('sel',v.brand===b.dataset.b)
+ txt('summary',sd()?d.err||d.summary||'请选择镜像':f.fw_err||f.fw_summary||'请选择固件')
+ let dk=JSON.stringify(d.disks)
+ if(diskKey!==dk){diskKey=dk;$('disks').replaceChildren(...d.disks.map(i=>new Option(i.label)),...(!d.disks.length?[new Option('未检测到可移动磁盘')]:[]))}
+ $('disks').selectedIndex=d.selected;$('admin').hidden=s.is_admin
+ let ok=sd()?!!d.disks[d.selected]:s.fel.connected
+ $('led').classList.toggle('ok',ok)
+ txt('status',sd()?ok?'已选择存储卡':'等待读卡器':ok?s.fel.soc:'等待 FEL 设备')
+ txt('detail',sd()?d.disks[d.selected]?.label||'请插入读卡器':ok?s.fel.nand:'按住烧录键连接 USB 数据线')
+ txt('hint',sd()?'写入将覆盖目标盘的所有数据。':M===2?'连刷会清空板载盘。设备完成校验并重启后再换机。':(f.factory_clean?'全盘擦除将删除素材和存档。':'保留素材仅适用于相同分区布局。')+(f.turbo_ram?' 任务发送后，请保持供电直到设备校验并重启。':' 请等待回读校验完成。'))
+ txt('stats',s.batch.status+' · 已发送 '+s.batch.ok+' · 失败 '+s.batch.fail)
+ txt('start',M===2?active?'停止连刷':'启动连刷':sd()?'写入 TF 卡':'开始刷写')
+ txt('device',s.epm.connected?s.epm.model+'　'+(a.to_sd?s.epm.sd_mounted?'TF 已挂载':'TF 未挂载':'板载可用 '+(s.epm.nand_free/1048576).toFixed(1)+' MiB'):'请在通行证上打开设备管理 WebUSB')
+ seg('dest',a.to_sd?1:0);$('lx').hidden=f.edition!=='LX7P'
+ let k=JSON.stringify(a.catalog)+a.to_sd
+ if(k!==appKey){appKey=k;$('apps').replaceChildren()
+ a.catalog.forEach((item,i)=>{
+ const b=document.createElement('button');b.className='app'+(item.selected?' sel':'');b.onclick=()=>send('/api/apps/toggle',{index:i});b.setAttribute('aria-pressed',item.selected)
+ b.innerHTML='<img alt=""><div><strong></strong><small></small></div><i></i>';b.querySelector('img').src='/api/apps/icon/'+item.slug
+ b.querySelector('strong').textContent=item.name
+ if(a.to_sd?item.installed_sd:item.installed_flash){const e=document.createElement('em');e.textContent='已安装';b.querySelector('strong').append(e)}
+ b.querySelector('small').textContent='v'+item.version+' · '+Math.ceil(item.size/1024)+' KB · '+(['video_player','image_viewer','ebook_reader'].includes(item.slug)?'本地':'滚木网络')
+ b.title=item.desc;b.querySelector('i').textContent=item.selected?'✓':'';$('apps').append(b)
+ })}
+ document.querySelectorAll('main button,main select').forEach(b=>b.disabled=lock)
+ $('start').disabled=M===2?(!active&&(busy||!f.brand||!f.has_fw)):lock||!ok||(sd()?!s.is_admin||!d.has_img:!f.has_fw)
+ $('single').disabled=lock||!ok||!f.brand||!f.has_fw
+ let count=a.catalog.filter(x=>x.selected).length
+ $('lx').disabled=lock||!s.epm.connected
+ $('install').disabled=$('remove').disabled=lock||!count||!s.epm.connected
+ txt('install','安装选中'+(count?' · '+count:''))
+ txt('stage',s.progress.stage);$('progress').value=s.progress.pct;txt('pct',s.progress.pct+'%')
+ for(let l of s.logs||[])if(l.seq>seq){seq=l.seq;$('output').textContent+=l.line+'\n';$('output').scrollTop=$('output').scrollHeight}
+}
+let order=0
+async function refresh(){const id=++order;try{let s=await (await fetch('/api/state?log_since='+seq)).json();if(id===order)render(s)}catch(e){txt('stage','等待本地服务连接');console.error(e)}}
+refresh();setInterval(refresh,1100);if(sd())send('/api/sd/refresh')
+</script></html>

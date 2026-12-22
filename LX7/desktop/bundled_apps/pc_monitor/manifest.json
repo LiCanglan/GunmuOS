@@ -1,0 +1,12 @@
+{
+  "slug": "pc_monitor",
+  "name": "电脑性能监控",
+  "desc": "滚木网络 · 在通行证查看电脑性能数据",
+  "version": "1.1.0",
+  "entry": "app_pc_monitor_main",
+  "needs_file": false,
+  "exts": [],
+  "default_file": "",
+  "size": 26380,
+  "crc32": "0x20280dfd"
+}
