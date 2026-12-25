@@ -1,1 +1,1 @@
-3be6c0d860280cf8889a81cda3aca543bdd757b9f8115368651f947ef74e33ae  GunmuOS-7-LX7P-C3-Fast-Release.zip
+c18ef9f629b5b22bf61113ffb2ca50a7cfc0a326f2e2e91125daa68065029442  GunmuOS-7-LX7P-C3-Fast-1.1-Release.zip

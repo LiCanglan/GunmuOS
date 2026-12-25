@@ -36,6 +36,14 @@ func enableDarkTitleBar(hwnd unsafe.Pointer) {
 
 func main() {
 	runtime.LockOSThread()
+	name, _ := syscall.UTF16PtrFromString("Local\\GunmuFlash.LX7.USB")
+	h, _, err := syscall.NewLazyDLL("kernel32.dll").NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(name)))
+	if h == 0 || err == syscall.Errno(183) {
+		msg, _ := syscall.UTF16PtrFromString("无法独占 USB，请关闭其他滚木刷写器后重试。")
+		modUser32Main.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(msg)), 0, 48)
+		return
+	}
+	defer syscall.CloseHandle(syscall.Handle(h))
 	_, _, _ = procSetProcessDpiAware.Call()
 
 	initTab := ""

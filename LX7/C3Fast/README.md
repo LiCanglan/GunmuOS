@@ -1,6 +1,6 @@
 # LX7P C3 Fast
 
-[完整刷写包](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-c3-fast-1/GunmuOS-7-LX7P-C3-Fast-Release.zip)
+[完整刷写包](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-c3-fast-1.1/GunmuOS-7-LX7P-C3-Fast-1.1-Release.zip)
 
 LX7P ESP32-C3 Fast 预览版，支持 HSD、BOE、WANG 的内置盘和 TF 版。完整解压后运行 GunmuFlash.exe，先备份数据。全新烧录会清空内置盘，TF 制卡会覆盖目标卡。
 
@@ -17,3 +17,5 @@ LX7P ESP32-C3 Fast 预览版，支持 HSD、BOE、WANG 的内置盘和 TF 版。
     bash build-lx7.sh HSD
 
 屏幕参数亦可选 BOE、WANG。C3 端源码位于 GunmuC3Bridge，编译和连接方法见使用说明.txt。
+
+修正经典 FEL 刷写在 82% 全量回读超时的问题。Slot A 按 512 KiB 分段回读，逐段和整体校验。关闭旧版刷写器，完整解压后运行 GunmuFlash.exe。已正常启动 Fast 1 的设备无需重刷。

@@ -1,6 +1,6 @@
 # 滚木 OS · GunmuOS
 
-[LX7P C3 Fast 预览版](LX7/C3Fast/README.md) · [下载三屏完整包](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-c3-fast-1/GunmuOS-7-LX7P-C3-Fast-Release.zip)
+[LX7P C3 Fast 预览版](LX7/C3Fast/README.md) · [下载三屏完整包](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-c3-fast-1.1/GunmuOS-7-LX7P-C3-Fast-1.1-Release.zip)
 
 面向 F1C100S / F1C200S 电子通行证的固件、应用和开发工具。每条产品线收录一个版本。点击名称查看安装说明、分屏升级包、源码及校验值。
 

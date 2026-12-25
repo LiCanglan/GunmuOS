@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -78,7 +79,11 @@ func FindZadig() string {
 	return ""
 }
 
+var xfelPipe sync.Mutex
+
 func runXfelHiddenTimeout(xfelPath string, timeout time.Duration, args ...string) (string, error) {
+	xfelPipe.Lock()
+	defer xfelPipe.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, xfelPath, args...)
@@ -378,11 +383,16 @@ func FlashSpinandOpts(pkg *FirmwarePackage, opts FlashOptions, cb ProgressFn) er
 		return err
 	}
 
-	report(82, "正在全量回读 Slot A 进行 SHA-256 校验...", "读取 Slot A 全量数据进行 SHA-256 校验...")
-	if _, err := runXfelHidden(st.XfelPath, "spinand", "read", fmt.Sprintf("0x%x", slotAOffset), fmt.Sprintf("%d", len(epfw)), fwRbFile); err != nil {
-		return err
-	}
-	rbFW, err := os.ReadFile(fwRbFile)
+	rbFW, err := readSlotA(epfw, func(off, size int) ([]byte, error) {
+		path := fmt.Sprintf("%s-%x", fwRbFile, off)
+		if _, e := runXfelHiddenTimeout(st.XfelPath, 120*time.Second, "spinand", "read", fmt.Sprintf("0x%x", slotAOffset+off), strconv.Itoa(size), path); e != nil {
+			return nil, e
+		}
+		return os.ReadFile(path)
+	}, func(i, n int) {
+		msg := fmt.Sprintf("正在回读 Slot A 第 %d/%d 段，请保持供电", i+1, n)
+		report(82+12*i/n, msg, msg)
+	})
 	if err != nil {
 		return err
 	}
@@ -408,4 +418,25 @@ func FlashSpinandOpts(pkg *FirmwarePackage, opts FlashOptions, cb ProgressFn) er
 	}
 	report(100, "烧录完成！设备正在启动 滚木 OS", fmt.Sprintf("兼容模式烧录并校验完成（用时 %.1f 秒），设备正在重启。", time.Since(tStart).Seconds()))
 	return nil
+}
+
+func readSlotA(src []byte, read func(int, int) ([]byte, error), progress func(int, int)) ([]byte, error) {
+	const chunk = 512 * 1024
+	if len(src) == 0 {
+		return nil, errors.New("主固件为空")
+	}
+	out := make([]byte, 0, len(src))
+	for off := 0; off < len(src); off += chunk {
+		size := min(chunk, len(src)-off)
+		progress(off/chunk, (len(src)+chunk-1)/chunk)
+		part, err := read(off, size)
+		if err != nil {
+			return nil, fmt.Errorf("Slot A 回读失败，地址 0x%x，请关闭其他刷写器并重新进入 FEL，尚未切换启动槽 (%w)", slotAOffset+off, err)
+		}
+		if len(part) != size || sha256Hex(part) != sha256Hex(src[off:off+size]) {
+			return nil, fmt.Errorf("Slot A 地址 0x%x 回读长度或内容不符，未切换启动槽", slotAOffset+off)
+		}
+		out = append(out, part...)
+	}
+	return out, nil
 }
