@@ -1,0 +1,9 @@
+﻿滚木网络 C3 TCP2 · ESP32-C3 SuperMini
+配合 LX7P-C3-Fast 版通行证使用。原有 GPIO4 RX、GPIO5 TX、共地接法保持不变。
+优先用 Arduino IDE 打开 GunmuC3Bridge/GunmuC3Bridge.ino，ESP32C3 Dev Module，USB CDC On Boot Enabled，4 MB 默认分区，不擦除所有闪存。已在 Arduino ESP32 2.0.9 编译。
+随附 BIN 仅为应用分区，仅适用于已核对默认分区表且从 app0 启动的 4MB C3，写入偏移 0x10000，不能写到 0x0。不要写进通行证。
+使用 115200，Newline。已有配网会自动连接，!status 查看 WiFi 和校时状态。新设备发送 !wifi SSID|密码，凭据保存在本机 NVS。!test 测试 B 站 API TCP 443。!low 临时切换到 5 dBm，!normal 恢复 8.5 dBm。!probe 系列仅供 USB 调试客户端测试固定的 B 站 API 连接，不要在正常播放时使用。
+TCP2 的 nodes 是可用解析地址数。dialFails 为累计连接失败次数。readFails 为通行证读取出错次数。requests 只统计通行证 UART 指令。last 是最近一次网络事件。推荐接口若被服务器拒绝，现有应用会尝试热门列表，内容与个性化推荐不同。
+
+通行证和 C3 断电后接线，C3 GPIO4 接通行证 TX，GPIO5 接 RX，GND 共地。默认各自供电，不接两板的电源正极。不要把锂电池直接接到 3V3。
+建议先试 360P 直接播放。TLS 握手完成后，TCP2 使用最多 2048 字节预读，CRC 错误降速重传，失败后暂退常速。!status 的 rxBytes 表示累计高速接收字节，baud 是最近一次高速传输目标波特率，均非视频实际码率。首块读取最多尝试三次。-21 表示网络流启动失败，-22 表示播放器初始化失败，-23 表示打开媒体失败。

@@ -1,5 +1,7 @@
 # 滚木 OS 7 · LX7P GN2
 
+[LX7P C3 Fast 预览版](C3Fast/README.md) · [下载三屏完整包](https://github.com/LiCanglan/GunmuOS/releases/download/lx7p-c3-fast-1/GunmuOS-7-LX7P-C3-Fast-Release.zip)
+
 保留 Linux 应用兼容层，可从应用商店一键导入子系统。 适用于嘉立创 0.3.1、360 × 640、128 MiB W25N01GV，F1C100S 和 F1C200S 共用一个包。
 
 嘉立创 0.3.1、LX7P、瀚彩 HSD、64 MiB 内存机型已完成板载 OTA 和持续桌面投屏实测。P9P、其他屏幕与 TF 构建通过离线检查。
