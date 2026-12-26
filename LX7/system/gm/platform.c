@@ -1,4 +1,4 @@
-/* Gunmu OS UI adapter. All panel mutations and catalog snapshots run on the UI task. */
+/* LITTORAL OS UI adapter. All panel mutations and catalog snapshots run on the UI task. */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "bsp_disp.h"

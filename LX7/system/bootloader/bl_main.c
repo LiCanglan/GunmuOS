@@ -1050,7 +1050,7 @@ static void render_main(void)
 
     char badge[24];
     snprintf(badge, sizeof(badge), "F1C %luM", (unsigned long)soc->dram_mib);
-    bl_ui_draw_header("Gunmu OS 引导程序", badge);
+    bl_ui_draw_header("LITTORAL OS 引导程序", badge);
 
     /* Hardware & A/B status card */
     bl_ui_draw_card(12, 54, 336, 98, BL_COL_CARD, BL_COL_BORDER);

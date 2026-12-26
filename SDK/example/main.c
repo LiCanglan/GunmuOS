@@ -8,7 +8,7 @@ void entry(const GMA *api) {
         api->fmt(line, sizeof line, "%d", count);
         api->box(0, 0, 360, 640, 0x101820);
         api->box(24, 152, 312, 4, 0x52dff8);
-        api->text(24, 120, 336, "Gunmu OS  /  Counter", 0xffffff, 1);
+        api->text(24, 120, 336, "LITTORAL OS  /  Counter", 0xffffff, 1);
         api->text(32, 300, 328, line, 0x52dff8, 1);
         api->text(24, 570, 336, "1 -   2 +   3 Reset   4 Back", 0xffffff, 0);
         api->present(0);

@@ -1,4 +1,10 @@
-# 滚木 OS 7 · P9P GN2
+# 临海 OS 7 · P9P GN2
+
+[下载临海 OS 完整包](https://github.com/LiCanglan/LittoralOS/releases/download/littoral-1/LittoralOS-7-P9P-Release.zip) · [SHA-256](../Littoral-SHA256SUMS.txt)
+
+临海 OS · LITTORAL OS 首次更名构建，已通过离线检查，尚未真机刷测。请先备份。LX7P 采用 GN2 浏览器自动切换版，不含 C3。P9P 为纯 RTOS。两者均包含 HSD、WANG、BOE 的板载和 TF 版本。Eco 采用原版刷写方式，会清空 NAND。旧镜像标识、配置路径和历史附件文件名保留，以兼容升级和下载。
+
+## 历史版本与资料
 
 纯 RTOS，支持原生插件和 GMA 1.1，不含 Linux 子系统。 适用于嘉立创 0.3.1、360 × 640、128 MiB W25N01GV，F1C100S 和 F1C200S 共用一个包。
 
@@ -6,16 +12,16 @@
 
 | 下载 | 大小 |
 |---|---:|
-| [完整包，含滚木刷写器、板载固件、TF 镜像及滚木网络](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuOS-7-P9P-GN2-Net1.4.1-Release.zip) | 39.33 MiB |
-| [瀚彩 HSD 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuOS-7-P9P-GN2-HSD.zip) | 4.61 MiB |
-| [老王 WANG 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuOS-7-P9P-GN2-WANG.zip) | 4.61 MiB |
-| [京东方 BOE 板载 OTA](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuOS-7-P9P-GN2-BOE.zip) | 4.61 MiB |
-| [滚木网络 Windows x64](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Windows-x64.zip) | 2.46 MiB |
-| [两套固件、刷写器及旧版网络源码](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) | 218.79 MiB |
+| [完整包，含滚木刷写器、板载固件、TF 镜像及滚木网络](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/GunmuOS-7-P9P-GN2-Net1.4.1-Release.zip) | 39.33 MiB |
+| [瀚彩 HSD 板载 OTA](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/GunmuOS-7-P9P-GN2-HSD.zip) | 4.61 MiB |
+| [老王 WANG 板载 OTA](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/GunmuOS-7-P9P-GN2-WANG.zip) | 4.61 MiB |
+| [京东方 BOE 板载 OTA](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/GunmuOS-7-P9P-GN2-BOE.zip) | 4.61 MiB |
+| [滚木网络 Windows x64](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Windows-x64.zip) | 2.46 MiB |
+| [两套固件、刷写器及旧版网络源码](https://github.com/LiCanglan/LittoralOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) | 218.79 MiB |
 
 [校验清单](SHA256SUMS.txt) · [构建说明和上游来源](../BUILD.md) · [刷写器](../LX7/desktop) · [滚木网络](../LX7/driver) · [副屏源码](../LX7/cast)
 
-完整包已包含[滚木网络 1.4.1](../Network/README.md) 和可选虚拟显示驱动。仅修复旧插件 1.1.1 的硬解可单独更新电脑端。启用垂直同步需更新固件和插件。[网络、刷写器与板端更新源码](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Source.zip) · [应用开发标准](../SDK/README.md)
+完整包已包含[滚木网络 1.4.1](../Network/README.md) 和可选虚拟显示驱动。仅修复旧插件 1.1.1 的硬解可单独更新电脑端。启用垂直同步需更新固件和插件。[网络、刷写器与板端更新源码](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Source.zip) · [应用开发标准](../SDK/README.md)
 
 ## 安装与升级
 

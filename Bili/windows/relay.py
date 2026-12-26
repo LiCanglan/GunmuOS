@@ -124,7 +124,7 @@ def worker():
 def gui():
     import tkinter as tk
     global running
-    r=tk.Tk();r.title('滚木 OS  ·  USB 网络桥');r.configure(bg='#101825');r.resizable(False,False)
+    r=tk.Tk();r.title('临海 OS  ·  USB 网络桥');r.configure(bg='#101825');r.resizable(False,False)
     def line(txt,n,c):
         w=tk.Label(r,text=txt,fg=c,bg='#101825',font=('Microsoft YaHei UI',n),anchor='w')
         w.pack(padx=24,pady=8,fill='x');return w

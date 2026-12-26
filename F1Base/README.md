@@ -6,7 +6,7 @@ F1C 系列系统移植和播放器底层开发资料。
 
 | 下载 | 大小 |
 |---|---:|
-| [底层源码、移植脚本和 ARM 库](https://github.com/LiCanglan/GunmuOS/releases/download/f1base-1.0/F1Base-1.0-Source-ARM.zip) | 0.13 MiB |
+| [底层源码、移植脚本和 ARM 库](https://github.com/LiCanglan/LittoralOS/releases/download/f1base-1.0/F1Base-1.0-Source-ARM.zip) | 0.13 MiB |
 
 [SHA-256 校验清单](SHA256SUMS.txt)
 

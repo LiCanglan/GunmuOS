@@ -1,4 +1,4 @@
-# 滚木 OS 应用开发标准与工具 · SDK 1.1
+# 临海 OS 应用开发标准与工具 · SDK 1.1
 
 目标为 LX7P / P9P GN2 的 F1C100S、F1C200S 通行证，屏幕 360 × 640。独立 C 应用优先选 GMA 1.1。需要直接访问 RTOS 硬件服务的系统插件使用 EPAPP，需要维护者重新构建固件。Linux 二进制仅适用于另行配置的 LX7P Linux 环境。
 
@@ -32,6 +32,6 @@ SDK 内 mk_epapp.py 沿用 ArkEpass-RTOS 打包工具。运行 python3 mk_epapp.
 python3 mk_epapp.py --elf demo.o --slug demo --name Demo --desc Demo --version 1.0.0 --entry app_demo_main --icon icon.png --out-dir apps/demo
 ~~~
 
-输出 app.epapp、manifest.json 和 icon.png。目录名与 manifest.slug 一致。维护者须核对 epapp_symtab.c 导出符号，把包长度和 SHA-256 登记进对应固件的 port/epass_apps/gm_plugins.inc，重新构建和测试。仅复制未登记插件不能运行。参考 [USB 副屏构建脚本](https://github.com/LiCanglan/GunmuOS/blob/main/LX7/cast/build.py) 和 [系统构建说明](https://github.com/LiCanglan/GunmuOS/blob/main/BUILD.md)。
+输出 app.epapp、manifest.json 和 icon.png。目录名与 manifest.slug 一致。维护者须核对 epapp_symtab.c 导出符号，把包长度和 SHA-256 登记进对应固件的 port/epass_apps/gm_plugins.inc，重新构建和测试。仅复制未登记插件不能运行。参考 [USB 副屏构建脚本](https://github.com/LiCanglan/LittoralOS/blob/main/LX7/cast/build.py) 和 [系统构建说明](https://github.com/LiCanglan/LittoralOS/blob/main/BUILD.md)。
 
 发布前分别检查冷启动、返回、重复打开、长按、断网、存档升级及 32 MiB 机型内存。注明实际验证的系统、屏幕、依赖及许可。SDK 提供源码和构建脚本，交叉编译器需另装。

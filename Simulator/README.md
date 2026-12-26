@@ -8,10 +8,10 @@ Eco 6.2 直接运行 EPASS-Eco6.2.exe。通用模拟器可以用 F2 切换 F1C10
 
 | 下载 | 大小 |
 |---|---:|
-| [通用模拟器](https://github.com/LiCanglan/GunmuOS/releases/download/epass-simulators/EPASS-Universal.zip) | 62.56 MiB |
-| [通用模拟器源码](https://github.com/LiCanglan/GunmuOS/releases/download/epass-simulators/EPASS-Universal-Source.zip) | 10.40 MiB |
-| [Eco 模拟器](https://github.com/LiCanglan/GunmuOS/releases/download/epass-simulators/EPASS-Eco6.2.zip) | 63.69 MiB |
-| [Eco 模拟器源码](https://github.com/LiCanglan/GunmuOS/releases/download/epass-simulators/EPASS-Eco6.2-Source.zip) | 10.33 MiB |
+| [通用模拟器](https://github.com/LiCanglan/LittoralOS/releases/download/epass-simulators/EPASS-Universal.zip) | 62.56 MiB |
+| [通用模拟器源码](https://github.com/LiCanglan/LittoralOS/releases/download/epass-simulators/EPASS-Universal-Source.zip) | 10.40 MiB |
+| [Eco 模拟器](https://github.com/LiCanglan/LittoralOS/releases/download/epass-simulators/EPASS-Eco6.2.zip) | 63.69 MiB |
+| [Eco 模拟器源码](https://github.com/LiCanglan/LittoralOS/releases/download/epass-simulators/EPASS-Eco6.2-Source.zip) | 10.33 MiB |
 
 [SHA-256 校验清单](SHA256SUMS.txt)
 

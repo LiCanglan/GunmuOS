@@ -82,7 +82,7 @@ int main(void)
     const epass_boot_handoff_t *ho = plat_boot_handoff_get();
     if(ho && ho->was_trial)bsp_wdt_enable(16);
     printf("\n============================================\n");
-    printf("  Gunmu OS / FreeRTOS (A/B Universal)\n");
+    printf("  LITTORAL OS / FreeRTOS (A/B Universal)\n");
     printf("  SoC=%s (%s, %lu MiB)  CPU=%lu MHz\n",
            soc->soc_name, soc->arch_name, (unsigned long)soc->dram_mib,
            (unsigned long)(bsp_ccu_get_cpu_hz() / 1000000UL));

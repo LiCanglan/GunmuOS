@@ -246,7 +246,7 @@ void bl_ui_draw_header(const char *title, const char *badge)
     bl_ui_fill_rect(0, 48, s_w, 2, BL_COL_CYAN);
     /* Tactical left accent bar */
     bl_ui_fill_rect(10, 8, 4, 32, BL_COL_AMBER);
-    bl_ui_draw_text_trans(20, 4, title ? title : "Gunmu OS 引导程序", BL_COL_WHITE, 2);
+    bl_ui_draw_text_trans(20, 4, title ? title : "LITTORAL OS 引导程序", BL_COL_WHITE, 2);
     bl_ui_draw_text_trans(20, 27, "STAGE 1.5 // 系统救砖与 A/B 引导", BL_COL_CYAN, 1);
     if (badge && badge[0]) {
         int tw = bl_ui_measure_text(badge, 1);
@@ -294,7 +294,7 @@ void bl_ui_draw_progress(const char *title, const char *subtitle, int pct, const
 void bl_ui_draw_message(const char *title, const char *line1, const char *line2, uint16_t accent)
 {
     bl_ui_clear(BL_COL_BG);
-    bl_ui_draw_header("Gunmu OS 引导程序", "提示");
+    bl_ui_draw_header("LITTORAL OS 引导程序", "提示");
     bl_ui_draw_card(16, 180, s_w - 32, 136, BL_COL_CARD, accent);
     bl_ui_draw_text_trans(28, 196, title ? title : "", accent, 2);
     if (line1) bl_ui_draw_text_trans(28, 234, line1, BL_COL_WHITE, 1);

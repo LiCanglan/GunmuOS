@@ -579,7 +579,7 @@ func (a *AppState) startHTTPServer() (string, *http.Server, error) {
 		writeJSON(w, map[string]any{"message": "已发送复位命令"})
 	})
 	mux.HandleFunc("/api/flash/pick-fw", func(w http.ResponseWriter, r *http.Request) {
-		p := openFileDialog("选择 滚木 OS 固件包 (.epu / .epfw)", "滚木 OS 固件 (*.epu;*.epfw)|*.epu;*.epfw|所有文件 (*.*)|*.*")
+		p := openFileDialog("选择 临海 OS 固件包 (.epu / .epfw)", "临海 OS 固件 (*.epu;*.epfw)|*.epu;*.epfw|所有文件 (*.*)|*.*")
 		if p == "" {
 			writeJSON(w, map[string]any{"ok": true})
 			return

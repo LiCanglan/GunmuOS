@@ -1,6 +1,6 @@
 # 滚木网络 1.4.1 · Windows x64
 
-[独立安装包](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Windows-x64.zip) · [源码包](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Source.zip) · [校验清单](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/SHA256SUMS.txt) · [程序源码](../LX7/driver)
+[独立安装包](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Windows-x64.zip) · [源码包](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Source.zip) · [校验清单](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/SHA256SUMS.txt) · [程序源码](../LX7/driver)
 
 支持 LX7P 和 P9P GN2 的 USB 副屏、电脑性能监控、拓竹副屏与滚木哔哩哔哩网络桥。无需安装刷写器。独立源码包在 Net 目录按 [Go 构建说明](../BUILD.md) 编译。可选显示驱动的签名二进制在 Windows 安装包内。
 

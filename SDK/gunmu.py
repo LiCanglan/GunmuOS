@@ -1,4 +1,4 @@
-"""Gunmu OS 7 GMA 1.1 build, package and validation utility."""
+"""LITTORAL OS 7 GMA 1.1 build, package and validation utility."""
 import argparse, json, re, struct, subprocess, tempfile, uuid, zipfile, zlib
 from pathlib import Path
 

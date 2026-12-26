@@ -416,7 +416,7 @@ func FlashSpinandOpts(pkg *FirmwarePackage, opts FlashOptions, cb ProgressFn) er
 		report(100, "烧录完成（请手动重启设备）", "固件校验已通过，但自动复位失败，请手动断电重开。")
 		return nil
 	}
-	report(100, "烧录完成！设备正在启动 滚木 OS", fmt.Sprintf("兼容模式烧录并校验完成（用时 %.1f 秒），设备正在重启。", time.Since(tStart).Seconds()))
+	report(100, "烧录完成！设备正在启动 临海 OS", fmt.Sprintf("兼容模式烧录并校验完成（用时 %.1f 秒），设备正在重启。", time.Since(tStart).Seconds()))
 	return nil
 }
 

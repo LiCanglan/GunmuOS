@@ -1,8 +1,8 @@
-# 滚木 OS 7 LX7P / P9P · 滚木刷写器及滚木网络 GN2
+# 临海 OS 7 LX7P / P9P · 临海刷写器及滚木网络 GN2
 
 ## 固件
 
-请将 [GN2 完整源码包](https://github.com/LiCanglan/GunmuOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) 解压到 Linux 文件系统，安装 CMake、Ninja、Python 3、gcc-arm-none-eabi、newlib 和原工程使用的 Python 工具依赖。以下命令均从解压根目录开始。仓库中的 LX7/desktop、LX7/driver 和 LX7/cast 分别对应压缩包根目录下的 desktop、driver 和 cast。构建 1.4.1 时，先解压[增量源码包](https://github.com/LiCanglan/GunmuOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Source.zip)。把其中 fw-src/system、fw-src/cast 和 desktop 合并覆盖到同名目录，并将 fw-src/p9/port/usb_epm_responder.c 同步到 p9-overlay/port/usb_epm_responder.c。两个脚本从 system 生成其他目标。运行下列任一命令，屏幕可选 HSD、WANG 或 BOE。每条命令同时编译板载和 TF 目标。两个脚本共用 gm-net，请依次运行。
+请将 [GN2 完整源码包](https://github.com/LiCanglan/LittoralOS/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) 解压到 Linux 文件系统，安装 CMake、Ninja、Python 3、gcc-arm-none-eabi、newlib 和原工程使用的 Python 工具依赖。以下命令均从解压根目录开始。仓库中的 LX7/desktop、LX7/driver 和 LX7/cast 分别对应压缩包根目录下的 desktop、driver 和 cast。构建 1.4.1 时，先解压[增量源码包](https://github.com/LiCanglan/LittoralOS/releases/download/gunmunet-1.4.1/GunmuNet-1.4.1-Source.zip)。把其中 fw-src/system、fw-src/cast 和 desktop 合并覆盖到同名目录，并将 fw-src/p9/port/usb_epm_responder.c 同步到 p9-overlay/port/usb_epm_responder.c。两个脚本从 system 生成其他目标。运行下列任一命令，屏幕可选 HSD、WANG 或 BOE。每条命令同时编译板载和 TF 目标。两个脚本共用 gm-net，请依次运行。
 
 ```sh
 bash build-lx7.sh HSD
@@ -13,7 +13,7 @@ python3 verify_gn2.py build-p9-HSD/epass-rtos.elf
 
 system 是共用源树和 LX7P 板载配置。tf-overlay 覆盖 LX7P 的 TF 启动文件。p9-overlay 只编译 RTOS 路径，去掉 Linux 跳转与主板校准入口。构建目录分别为 build-system、build-tf-system、build-p9 和 build-p9-tf 加上屏幕后缀。NAND 使用对应 images 下的 epass-universal.epu。默认构建的 TF 空白数据区与发行镜像不同，发行版使用原 LX7 / P9 对应屏幕的 512 MiB FAT32 数据分区，替换分区前的 SPL、EPFW 和 Bootloader。成品请使用对应发行包，切勿把 TF 构建用于内置盘。
 
-linux 下保留原版 LX3 兼容组件，重新制作需要外部根文件系统、内核、设备树和交叉工具链。gmlx3/linux.gmx 用于板载，gmtf3/linux.gmx 发布时须改名为 linux-tf.gmx。滚木哔哩哔哩应用与网络桥源码见 GunmuOS 的 bili-1.3 发行版。
+linux 下保留原版 LX3 兼容组件，重新制作需要外部根文件系统、内核、设备树和交叉工具链。gmlx3/linux.gmx 用于板载，gmtf3/linux.gmx 发布时须改名为 linux-tf.gmx。滚木哔哩哔哩应用与网络桥源码见 LittoralOS 的 bili-1.3 发行版。
 
 ## Windows 端
 

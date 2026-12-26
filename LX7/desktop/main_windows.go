@@ -39,7 +39,7 @@ func main() {
 	name, _ := syscall.UTF16PtrFromString("Local\\GunmuFlash.LX7.USB")
 	h, _, err := syscall.NewLazyDLL("kernel32.dll").NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(name)))
 	if h == 0 || err == syscall.Errno(183) {
-		msg, _ := syscall.UTF16PtrFromString("无法独占 USB，请关闭其他滚木刷写器后重试。")
+		msg, _ := syscall.UTF16PtrFromString("无法独占 USB，请关闭其他临海刷写器后重试。")
 		modUser32Main.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(msg)), 0, 48)
 		return
 	}
@@ -87,7 +87,7 @@ func main() {
 		AutoFocus: true,
 		DataPath:  dataDir,
 		WindowOptions: webview2.WindowOptions{
-			Title:  "滚木 OS " + edition + " · 刷写器",
+			Title:  "临海 OS " + edition + " · 刷写器",
 			Width:  1080,
 			Height: 758,
 			IconId: 2,
@@ -96,7 +96,7 @@ func main() {
 	})
 	if w == nil {
 		// Graceful fallback if Edge WebView2 Runtime is not installed on an older Windows PC
-		app.appendLog("[界面] 未检测到 Edge WebView2 运行时，已自动在默认浏览器中打开滚木刷写器。")
+		app.appendLog("[界面] 未检测到 Edge WebView2 运行时，已自动在默认浏览器中打开临海刷写器。")
 		openURLInDefaultBrowser(targetURL)
 		for {
 			time.Sleep(time.Hour)
