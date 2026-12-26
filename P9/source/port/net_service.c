@@ -180,7 +180,7 @@ static err_t rndis_linkoutput(struct netif *netif, struct pbuf *p)
 
 static err_t rndis_netif_init_cb(struct netif *netif)
 {
-    netif->hostname = "arkepass";
+    netif->hostname = "intertidal";
     netif->mtu = 1500;
     netif->flags = NETIF_FLAG_BROADCAST | NETIF_FLAG_ETHARP | NETIF_FLAG_LINK_UP | NETIF_FLAG_UP;
     netif->name[0] = 'r';
@@ -329,7 +329,7 @@ static err_t telnet_accept_cb(void *arg, struct tcp_pcb *newpcb, err_t err)
     tcp_err(newpcb, telnet_err_cb);
 
     static const char banner[] =
-        "ArkEPass FreeRTOS Telnet CLI (type 'help' or 'exit')\n"
+        "INTERTIDAL FreeRTOS Telnet CLI (type 'help' or 'exit')\n"
         "epass-rtos> ";
     telnet_send_str(newpcb, banner, sizeof(banner) - 1U);
     (void)tcp_output(newpcb);
@@ -478,13 +478,13 @@ static bool http_start_screenshot_stream(struct tcp_pcb *tpcb)
 
 static const char s_webui_html[] =
     "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-    "<title>ArkEPass FreeRTOS</title><style>"
+    "<title>INTERTIDAL FreeRTOS</title><style>"
     "body{font-family:sans-serif;background:#101419;color:#e6edf3;margin:16px;max-width:720px}"
     "h2{color:#1793d1;margin:0 0 12px}button{background:#1793d1;color:#fff;border:0;padding:6px 12px;border-radius:4px;cursor:pointer;margin:2px}"
     "button.del{background:#c0392b}.card{background:#192028;padding:12px;border-radius:8px;margin-bottom:12px}"
     "img{border:1px solid #2b3643;max-width:240px;display:block;margin-top:8px}"
     "table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #26303c}"
-    "</style></head><body><h2>ArkEPass FreeRTOS Web Manager</h2>"
+    "</style></head><body><h2>INTERTIDAL FreeRTOS Web Manager</h2>"
     "<div class=card id=st>Loading...</div>"
     "<div class=card><b>Virtual Remote (B0.1)</b><br>"
     "<button onclick=\"rc('ui key 1')\">KEY1 Up</button>"
@@ -618,7 +618,7 @@ static err_t http_recv_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t
         soft_clock_format_iso(tbuf, sizeof(tbuf));
         syscfg_data_t *cfg = vfs_get_syscfg();
         snprintf(body, 3072,
-                 "{\"device\":\"ArkEPass FreeRTOS\",\"ip\":\"192.168.7.1\","
+                 "{\"device\":\"INTERTIDAL FreeRTOS\",\"ip\":\"192.168.7.1\","
                  "\"cpu_mhz\":%lu,\"uptime_ms\":%llu,"
                  "\"bat_mv\":%lu,\"bat_pct\":%d,\"charging\":%s,"
                  "\"boot_style\":%u,\"time\":\"%s\","

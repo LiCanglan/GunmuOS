@@ -27,7 +27,7 @@ int main(void)
 
     out[0] = '\0';
     cli_shell_process_line("help", append_out, out);
-    assert(strstr(out, "ArkEPass FreeRTOS CLI") != NULL);
+    assert(strstr(out, "INTERTIDAL FreeRTOS CLI") != NULL);
 
     out[0] = '\0';
     cli_shell_process_line("info", append_out, out);

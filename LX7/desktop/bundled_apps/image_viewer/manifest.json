@@ -1,6 +1,6 @@
 {
   "slug": "image_viewer",
-  "name": "图片查看器",
+  "name": "潮间带图片查看器",
   "desc": "支持 JPG/PNG/BMP/GIF，同目录四键翻页查看",
   "version": "1.1.0",
   "entry": "app_image_viewer_main",

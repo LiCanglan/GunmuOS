@@ -312,7 +312,7 @@ void boot_splash_draw_bios_chrome(uint16_t *fb, uint32_t fb_w, uint32_t fb_h,
 
     /* Top srgnboot BIOS header (y = 14..96) */
     fill_rect_565(fb, fb_w, fb_h, 0, 0, (int)fb_w, 96, col_black);
-    draw_text_left(fb, fb_w, fb_h, 16, 16, "ARKEPASS SRGNBOOT // RTOS", col_cyan);
+    draw_text_left(fb, fb_w, fb_h, 16, 16, "INTERTIDAL SRGNBOOT // RTOS", col_cyan);
     fill_rect_565(fb, fb_w, fb_h, 16, 36, (int)fb_w - 32, 2, col_cyan);
     draw_text_left(fb, fb_w, fb_h, 16, 44,
                    (hw_line && hw_line[0]) ? hw_line : "F1C200s 408MHz | 64MiB DDR1", col_white);
@@ -730,10 +730,10 @@ void boot_splash_ensure_readme(const char *drive_prefix)
         return;
     }
     static const char s_readme[] =
-        "=== ArkEPass Boot Animation ===\n\n"
+        "=== INTERTIDAL Boot Animation ===\n\n"
         "Put custom boot animation files here.\n\n"
         "Priority:\n"
-        "  1. splash.splash   - pre-converted ArkEPass ESPL/static splash file\n"
+        "  1. splash.splash   - pre-converted INTERTIDAL ESPL/static splash file\n"
         "  2. boot_anim.gif   - animated GIF, decoded at boot\n"
         "  3. boot.png        - static PNG, decoded at boot\n"
         "  4. boot.jpg        - static JPEG, decoded at boot\n\n"

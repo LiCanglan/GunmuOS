@@ -23,5 +23,5 @@ h=struct.pack('<8I',0x31414d47,1,0,len(code),mem,entry,len(rel),zlib.crc32(paylo
 d=Path('app/GunmuBili')
 d.mkdir(parents=True,exist_ok=True)
 (d/'main.gma').write_bytes(h+payload)
-(d/'appconfig.json').write_text(json.dumps(dict(name='哔哩哔哩',uuid='46c16824-196f-41a6-9b0d-23ef55d457b7',version='1.1.0',runtime='gma',abi='1.0',screens=['360x640'],executable='main.gma',description='本机播放 / 安卓以太网或电脑网络桥'),ensure_ascii=False,indent=2),encoding='utf8')
+(d/'appconfig.json').write_text(json.dumps(dict(name='潮间带哔哩哔哩',uuid='46c16824-196f-41a6-9b0d-23ef55d457b7',version='1.1.0',runtime='gma',abi='1.0',screens=['360x640'],executable='main.gma',description='本机播放 / 安卓以太网或电脑网络桥'),ensure_ascii=False,indent=2),encoding='utf8')
 print('GMA',len(payload)+32,'RAM',mem,'relocs',len(rel))

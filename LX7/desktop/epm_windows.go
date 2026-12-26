@@ -945,7 +945,7 @@ type appFS interface {
 }
 
 func compatible(d *EPMDeviceInfo, sd bool) error {
-	if d == nil || (strings.TrimSuffix(d.Runtime, "-GN2") != "Gunmu-LX7P-EPAPP1-GMA11" && strings.TrimSuffix(d.Runtime, "-GN2") != "Gunmu-P9P-EPAPP1-GMA11") {
+	if d == nil || (strings.TrimSuffix(strings.Replace(d.Runtime, "Gunmu-", "INTERTIDAL-", 1), "-GN2") != "INTERTIDAL-LX7P-EPAPP1-GMA11" && strings.TrimSuffix(strings.Replace(d.Runtime, "Gunmu-", "INTERTIDAL-", 1), "-GN2") != "INTERTIDAL-P9P-EPAPP1-GMA11") {
 		return fmt.Errorf("请先升级到潮间带 LX7P 或 P9P")
 	}
 	if sd && !d.SDMounted {

@@ -196,7 +196,7 @@ void cli_shell_process_line(const char *line, cli_write_fn_t out, void *ctx)
     }
 
     if (strcmp(argv[0], "help") == 0) {
-        out("ArkEPass FreeRTOS CLI commands:\n"
+        out("INTERTIDAL FreeRTOS CLI commands:\n"
             "  help          - Show this help\n"
             "  info          - SoC clocks, uptime, MMU/DMA & heap summary\n"
             "  ps            - List FreeRTOS tasks and stack watermarks\n"
@@ -237,7 +237,7 @@ void cli_shell_process_line(const char *line, cli_write_fn_t out, void *ctx)
     if (strcmp(argv[0], "info") == 0) {
         uint64_t up_ms = bsp_timer_get_us64() / 1000ULL;
         cli_printf(out, ctx,
-                   "ArkEPass FreeRTOS Milestone 6 (F1C200s / ARM926EJ-S)\n"
+                   "INTERTIDAL FreeRTOS Milestone 6 (F1C200s / ARM926EJ-S)\n"
                    "  CPU=%lu MHz  PLL_PERIPH=%lu MHz  AHB=%lu MHz  APB=%lu MHz\n"
                    "  Uptime=%llu ms  Tick=%lu Hz (%lu ticks)\n"
                    "  Heap=%u / %u KiB used   DMA Pool=%u MiB @ 0x%08lx\n",
@@ -904,17 +904,17 @@ void cli_shell_process_line(const char *line, cli_write_fn_t out, void *ctx)
                     return;
                 }
             }
-            if (!strcmp(argv[2],"gunmubili")||!strcmp(argv[2],"bilibili")){
+            if (!strcmp(argv[2],"intertidalbili")||!strcmp(argv[2],"bilibili")){
                 for(int i=0;i<mpy_app_host_count();i++){
                     const mpy_app_entry_t*e=mpy_app_host_get(i);
                     if(e && e->action==APP_GMA && strstr(e->script_path,"/GunmuBili/main.gma")){
                         char name[256];
                         snprintf(name,sizeof name,"%s%s",argc>=4&&!strcmp(argv[3],"pc")?"@":"",e->script_path);
-                        cli_printf(out,ctx,"GunmuBili: %s\n",epass_apps_request_launch(EPASS_APP_GM_PLAY,name)?"queued":"busy");
+                        cli_printf(out,ctx,"IntertidalBili: %s\n",epass_apps_request_launch(EPASS_APP_GM_PLAY,name)?"queued":"busy");
                         return;
                     }
                 }
-                cli_printf(out,ctx,"GunmuBili not installed\n");
+                cli_printf(out,ctx,"IntertidalBili not installed\n");
                 return;
             }
             epass_app_id_t id = epass_apps_find_by_slug(argv[2]);

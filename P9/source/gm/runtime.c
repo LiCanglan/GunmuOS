@@ -140,7 +140,7 @@ static int select_network(void){
             if(i==sel)box(20,152+74*i,5,62,0x21d0e0);
             text(38,174+74*i,334,labels[i],i==sel?0x101d29:0xd6e8ef,i==sel);
         }
-        text(20,420,345,sel==2?"在电脑上运行 GunmuBridge":"手机打开 OTG，连接通行证",0xe6eff4,0);
+        text(20,420,345,sel==2?"在电脑上打开潮间带网络":"手机打开 OTG，连接通行证",0xe6eff4,0);
         text(20,454,345,sel==2?"使用 USB 数据线连接":"选定后，开启以太网网络共享",0xa7bcca,0);
         text(20,588,345,"1 / 2 选择     3 确认     4 返回",0x9eb4c3,0);show(0);
         int k=0;

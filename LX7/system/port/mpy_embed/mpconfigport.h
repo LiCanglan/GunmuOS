@@ -20,7 +20,7 @@
 #define MICROPY_PY_SYS                          (1)
 #define MICROPY_PY_SYS_EXIT                     (1)
 #define MICROPY_PY_SYS_PLATFORM                 "epass-freertos"
-#define MICROPY_HW_BOARD_NAME                   "ArkEPass F1C200s"
+#define MICROPY_HW_BOARD_NAME                   "INTERTIDAL F1C200s"
 #define MICROPY_HW_MCU_NAME                     "suniv-arm926"
 
 /* Avoid pulling in platform/extmod files we don't include in embed package */

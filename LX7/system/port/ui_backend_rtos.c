@@ -217,7 +217,7 @@ const char *get_var_board_detail(void)
     syscfg_data_t *c = cfg_ptr();
     uint32_t r = (c->board_rev < 4U) ? c->board_rev : 2U;
     uint32_t s = (c->screen_type < 3U) ? c->screen_type : 0U;
-    snprintf(buf, sizeof(buf), "ArkEPass %s (%s)", revs[r], scrs[s]);
+    snprintf(buf, sizeof(buf), "INTERTIDAL %s (%s)", revs[r], scrs[s]);
     return buf;
 }
 
@@ -248,7 +248,7 @@ const char *get_var_sysinfo(void)
     soft_clock_format_hm(hm, sizeof(hm));
     syscfg_data_t *c = cfg_ptr();
     snprintf(buf, sizeof(buf),
-             "Rhodes Island ArkEPass (FreeRTOS)\n"
+             "Rhodes Island INTERTIDAL (FreeRTOS)\n"
              "CodeName: %s\n"
              "OS: %s (%s)\n"
              "Board: %s\n"
@@ -647,7 +647,7 @@ void shell_backend_start(void)
 {
     s_shell_running = true;
     if (s_transcript_len == 0U) {
-        transcript_appendf("ArkEPass FreeRTOS Console\n%s | %s\n",
+        transcript_appendf("INTERTIDAL FreeRTOS Console\n%s | %s\n",
                            get_var_board_detail(), get_var_ker_detail());
     }
 }

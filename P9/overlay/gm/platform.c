@@ -219,7 +219,7 @@ void gm_welcome(uint16_t *fb,unsigned count){
     g.sd=vfs_storage_is_sd_mounted();S->apps=apps;
     read_config();
     if(!init_panel())return;
-    S->crc=syscfg_crc32("GunmuOS-7.0-P9P",15);
+    S->crc=syscfg_crc32("INTERTIDAL-P9P",14);
     authorization(count);
     scan_boot(50);
     memcpy(fb,S->fb,360*640*2);
@@ -235,14 +235,14 @@ void gm_scan(uint16_t *fb,int progress){
 }
 static void list_apps(void){
     static const AppEntry builtins[]={
-        {"系统维护","固件更新 / A/B 槽位"}, {"视频播放器","H.264 / MP4"},
-        {"图片查看器","图片浏览"}, {"电子书阅读器","文本阅读"},
+        {"潮间带系统维护","固件更新 / A/B 槽位"}, {"潮间带视频播放器","H.264 / MP4"},
+        {"潮间带图片查看器","图片浏览"}, {"潮间带电子书阅读器","文本阅读"},
 #ifdef GM_SD_ONLY
-        {"恢复模式","按住操作键开机"},
+        {"潮间带恢复模式","按住操作键开机"},
 #else
-        {"恢复模式","重启进入中文引导程序"},
+        {"潮间带恢复模式","重启进入中文引导程序"},
 #endif
-        {"2048","数字合并"},{"贪吃蛇","方向控制"},{"俄罗斯方块","方块消除"},{"飞行小鸟","跳跃挑战"}
+        {"潮间带2048","数字合并"},{"潮间带贪吃蛇","方向控制"},{"潮间带俄罗斯方块","方块消除"},{"潮间带飞行小鸟","跳跃挑战"}
     };
     /* Pin maintenance. Put installed apps directly below it, promoting
      * an equivalent built-in only once rather than duplicating its row. */
@@ -271,7 +271,15 @@ static void list_apps(void){
             kind="打开内置版";
             snprintf(a->title,sizeof(a->title),"%s",builtins[target].title);
         }else{
-            snprintf(a->title,sizeof(a->title),"%s",m->name);
+            const char *label=m->name;
+            if(strstr(m->script_path,"/video_player/"))label="潮间带视频播放器";
+            if(strstr(m->script_path,"/image_viewer/"))label="潮间带图片查看器";
+            if(strstr(m->script_path,"/ebook_reader/"))label="潮间带电子书阅读器";
+            if(strstr(m->script_path,"/usb_cast/"))label="潮间带USB 副屏投屏";
+            if(strstr(m->script_path,"/pc_monitor/"))label="潮间带电脑性能监控";
+            if(strstr(m->script_path,"/bambu_panel/"))label="潮间带拓竹副屏";
+            if(strstr(m->script_path,"/GunmuBili/"))label="潮间带哔哩哔哩";
+            snprintf(a->title,sizeof(a->title),"%s",label);
             if(id==APP_EPAPP){
                 kind="EPAPP";
                 if(strstr(m->script_path,"/video_player/"))used|=1U<<1;

@@ -273,8 +273,8 @@ func connect() error {
 	if e != nil {
 		return e
 	}
-	switch strings.TrimSuffix(d.Runtime, "-GN2") {
-	case "Gunmu-LX7P-EPAPP1-GMA11", "Gunmu-P9P-EPAPP1-GMA11":
+	switch strings.TrimSuffix(strings.Replace(d.Runtime, "Gunmu-", "INTERTIDAL-", 1), "-GN2") {
+	case "INTERTIDAL-LX7P-EPAPP1-GMA11", "INTERTIDAL-P9P-EPAPP1-GMA11":
 	default:
 		return protocol
 	}

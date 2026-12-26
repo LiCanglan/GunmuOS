@@ -1,5 +1,5 @@
 /*
- * ArkEPass FreeRTOS Next — Rewritten "快速上手" (Quick Start & First-Boot Onboarding)
+ * INTERTIDAL FreeRTOS Next — Rewritten "快速上手" (Quick Start & First-Boot Onboarding)
  *
  * Pure vector LVGL 9.6 Next-styled 7-page interactive tutorial tailored to
  * F1C200s v0.6 + FreeRTOS Next (zero legacy Buildroot JPG screenshots).
@@ -306,7 +306,7 @@ static void render_page(qs_ctx_t *ctx)
         /* Page 1: Welcome + Live Hardware Identity */
         lv_obj_t *hero = make_card(ctx->body, cw, 16, 16, QS_ACCENT_DIM, QS_ACCENT);
         add_lbl(hero, "WELCOME // RHODES ISLAND", qs_font_body(12), QS_ACCENT, cw - 32);
-        add_lbl(hero, "欢迎使用 ArkEPass Next", qs_font_title(22), QS_TEXT_PRI, cw - 32);
+        add_lbl(hero, "欢迎使用 INTERTIDAL Next", qs_font_title(22), QS_TEXT_PRI, cw - 32);
         add_lbl(hero, "全新 FreeRTOS 实时内核 · 60fps 硬件视频解码 · Next 玻璃态交互界面",
                 qs_font_body(14), 0xCBD5E1U, cw - 32);
 

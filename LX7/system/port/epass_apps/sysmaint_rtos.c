@@ -1,6 +1,6 @@
 /*
  * FreeRTOS system backend for upstream system_maintenance app.
- * Connects boot_config directly to ArkEPass FreeRTOS A/B syscfg,
+ * Connects boot_config directly to INTERTIDAL FreeRTOS A/B syscfg,
  * sd_format to FatFs f_mkfs on SD/NAND, and factory_reset to syscfg defaults.
  */
 
@@ -41,7 +41,7 @@ int system_info_load(system_info_t *info)
 {
     if (!info) return -1;
     memset(info, 0, sizeof(*info));
-    snprintf(info->name, sizeof(info->name), "ArkEPass FreeRTOS");
+    snprintf(info->name, sizeof(info->name), "INTERTIDAL FreeRTOS");
     snprintf(info->version, sizeof(info->version), "FreeRTOS-11.3.3 (Phase B)");
     snprintf(info->buildroot, sizeof(info->buildroot), "F1C200s @ %lu MHz",
              (unsigned long)(bsp_ccu_get_cpu_hz() / 1000000UL));

@@ -62,15 +62,15 @@ func matchLinux(c linuxFS, name string, b []byte, progress func(int)) (bool, err
 	return true, nil
 }
 func installLinux(c linuxFS, d *EPMDeviceInfo, sd bool, b []byte, progress func(int, string)) (string, error) {
-	if edition != "LX7P" || d == nil || strings.TrimSuffix(d.Runtime, "-GN2") != "Gunmu-LX7P-EPAPP1-GMA11" {
-		return "", fmt.Errorf("仅支持 LX7P，请先升级设备")
+	if edition != "LX7P" || d == nil || strings.TrimSuffix(d.Runtime, "-GN2") != "INTERTIDAL-LX7P-EPAPP1-GMA11" {
+		return "", fmt.Errorf("请先升级至潮间带新版 LX7P 固件，再导入配套 Linux")
 	}
 	if err := compatible(d, sd); err != nil {
 		return "", err
 	}
-	dest, space, digest := "linux.gmx", d.NANDFreeBytes, "626d99c2be3cd03d5f104ea3f533bf4355a688175beb04eb0c6a4acba135821e"
+	dest, space, digest := "linux.gmx", d.NANDFreeBytes, "680843e49b886c87150340bc0cb2d5d690f9332e966af4ced166685e657f443c"
 	if sd {
-		dest, space, digest = "sd/linux-tf.gmx", d.SDFreeBytes, "4a67d9f384a039523e7746d9581cde6e91c248dcbfcce47590a4e74a33c57e06"
+		dest, space, digest = "sd/linux-tf.gmx", d.SDFreeBytes, "142c94977ae86c32420f58482589cf5e5acdebb0cde1b3130c15186bab336a74"
 	}
 	if sha256Hex(b) != digest {
 		return "", fmt.Errorf("组件与目标盘不匹配，请重新解压 LX7P 完整包")

@@ -384,7 +384,7 @@ static void handle_get_device_info(mtp_responder_t *m, uint32_t txid)
     for (size_t i = 0; i < sizeof(fmts) / sizeof(fmts[0]); i++) pk_u16(&pk, fmts[i]);
 
     pk_str(&pk, "Rhodes Island");       /* Manufacturer */
-    pk_str(&pk, "ArkEPass FreeRTOS");   /* Model */
+    pk_str(&pk, "INTERTIDAL FreeRTOS");   /* Model */
     pk_str(&pk, "M5-1.0");              /* DeviceVersion */
     pk_str(&pk, "EPASS-RTOS-0001");     /* SerialNumber */
 
@@ -941,8 +941,8 @@ static void process_command(mtp_responder_t *m, const uint8_t *buf, uint32_t len
                 pk_u16(&pk, MTP_DPROP_FRIENDLY_NAME);
                 pk_u16(&pk, 0xFFFFU); /* STR */
                 pk_u8(&pk, 0x00U);    /* GET */
-                pk_str(&pk, "ArkEPass FreeRTOS");
-                pk_str(&pk, "ArkEPass FreeRTOS");
+                pk_str(&pk, "INTERTIDAL FreeRTOS");
+                pk_str(&pk, "INTERTIDAL FreeRTOS");
                 pk_u8(&pk, 0x00U);
                 send_data_packet(m, code, txid, m->tx_buf + 12U, (uint32_t)pk.pos);
                 send_response(m, MTP_RESP_OK, txid, NULL, 0);
@@ -953,7 +953,7 @@ static void process_command(mtp_responder_t *m, const uint8_t *buf, uint32_t len
         case MTP_OP_GET_DEV_PROP_VALUE:
             if (p[0] == MTP_DPROP_FRIENDLY_NAME) {
                 pack_t pk = { m->tx_buf + 12U, sizeof(m->tx_buf) - 12U, 0 };
-                pk_str(&pk, "ArkEPass FreeRTOS");
+                pk_str(&pk, "INTERTIDAL FreeRTOS");
                 send_data_packet(m, code, txid, m->tx_buf + 12U, (uint32_t)pk.pos);
                 send_response(m, MTP_RESP_OK, txid, NULL, 0);
             } else {
@@ -1331,7 +1331,7 @@ void mtp_ram_storage_reset(void)
     ram_node_t *rd = ram_alloc_node("/README.txt", false);
     if (rd) {
         static const char msg[] =
-            "ArkEPass FreeRTOS Milestone 5 MTP RAM Volume\r\n"
+            "INTERTIDAL FreeRTOS Milestone 5 MTP RAM Volume\r\n"
             "Upload files here or insert a FAT32 TF card for persistent storage.\r\n";
         uint32_t l = (uint32_t)(sizeof(msg) - 1U);
         rd->data = (uint8_t *)malloc(l);

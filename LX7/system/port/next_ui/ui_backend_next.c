@@ -199,10 +199,10 @@ void boot_info_load(boot_info_t *info)
     const plat_soc_info_t *chip=plat_soc_get_info();
     const char *name=chip && chip->soc_id==EPASS_SOC_SUNIV_F1C100S ? "F1C100s" :
                      chip && chip->soc_id==EPASS_SOC_SUNIV_F1C200S ? "F1C200s" : "ARM926";
-    snprintf(info->model, sizeof(info->model), "ArkEPass %s v%s (%s)",name,
+    snprintf(info->model, sizeof(info->model), "INTERTIDAL %s v%s (%s)",name,
              syscfg_board_rev_name(c->board_rev), syscfg_screen_name(c->screen_type));
     snprintf(info->cmdline, sizeof(info->cmdline),
-             "ArkEPass FreeRTOS 11.3.3 (ARM926EJ-S @ %lu MHz)\n"
+             "INTERTIDAL FreeRTOS 11.3.3 (ARM926EJ-S @ %lu MHz)\n"
              "Board: v%s  Panel: %s (360x640, swap_br=%lu)\n"
              "SPI0: 50 MHz Dual-RX (0x3B)  NAND: W25N01GV 128 MiB\n"
              "BootStyle: %u (%s)  Theme: %s\n"
@@ -264,7 +264,7 @@ void ui_backend_device_read(ui_device_info_t *info)
     snprintf(info->value[UI_DEVICE_OS], sizeof(info->value[0]), "FreeRTOS 11.3.3");
     snprintf(info->value[UI_DEVICE_KERNEL], sizeof(info->value[0]), "ARM926 @ %lu MHz",
              (unsigned long)(bsp_ccu_get_cpu_hz() / 1000000UL));
-    snprintf(info->value[UI_DEVICE_MODEL], sizeof(info->value[0]), "ArkEPass v%s (%s)",
+    snprintf(info->value[UI_DEVICE_MODEL], sizeof(info->value[0]), "INTERTIDAL v%s (%s)",
              syscfg_board_rev_name(c->board_rev), syscfg_screen_name(c->screen_type));
     snprintf(info->value[UI_DEVICE_BOOT], sizeof(info->value[0]), "%s",
              bsp_spinand_get_info() ? "SPI-NAND (50MHz Dual-RX)" : "SD 卡");

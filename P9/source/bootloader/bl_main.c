@@ -1181,7 +1181,7 @@ static void enter_usb_msc_mode(void)
     const plat_soc_info_t *soc = plat_soc_get_info();
     char info[512];
     snprintf(info, sizeof(info),
-             "ArkEPass Bootloader Stage 1.5\r\n"
+             "INTERTIDAL Bootloader Stage 1.5\r\n"
              "SoC: %s (%lu MiB)\r\n"
              "Active Slot: %c | Confirmed: %c | seq=%lu\r\n"
              "Slot A: %s\r\n"
@@ -1394,7 +1394,7 @@ static void process_cli_line(char *line)
                "  reset-hw | wipe-data | reboot | poweroff\n");
     } else if (strcmp(argv[0], "status") == 0) {
         const plat_soc_info_t *soc = plat_soc_get_info();
-        printf("ArkEPass Bootloader Stage 1.5 | SoC=%s (%lu MiB) CPU=%lu MHz\n"
+        printf("INTERTIDAL Bootloader Stage 1.5 | SoC=%s (%lu MiB) CPU=%lu MHz\n"
                "  active=Slot %c confirmed=Slot %c seq=%lu trial=%u tries=%u\n"
                "  Slot A: %s (%s)\n"
                "  Slot B: %s (%s)\n"
@@ -1477,7 +1477,7 @@ static void bl_task(void *arg)
     uint32_t last_usb_ui_ms = 0U;
 
     printf("\n============================================\n");
-    printf("  ArkEPass Standalone Bootloader (Stage 1.5)\n");
+    printf("  INTERTIDAL Standalone Bootloader (Stage 1.5)\n");
     printf("============================================\n");
 #if !GM_SD_ONLY
     if (s_rfj_pending) {

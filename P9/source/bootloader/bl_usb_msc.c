@@ -41,7 +41,7 @@ static const uint8_t s_cfg_desc[] = {
 static const char *s_str_descs[] = {
     (const char[]){ 0x09, 0x04 },
     "Rhodes Island",
-    "ArkEPass Bootloader (EPASS-BOOT)",
+    "INTERTIDAL Bootloader (EPASS-BOOT)",
     "EPASS-BL-0001",
 };
 
@@ -128,7 +128,7 @@ int bl_usb_msc_start(const char *info_txt)
         f_close(&fil);
     }
     static const char readme[] =
-        "ArkEPass Bootloader Rescue Drive (EPASS-BOOT)\r\n"
+        "INTERTIDAL Bootloader Rescue Drive (EPASS-BOOT)\r\n"
         "=============================================\r\n"
         "Drag and drop a valid .epu (epass-universal.epu) or .epfw file\r\n"
         "into the root of this drive.\r\n"

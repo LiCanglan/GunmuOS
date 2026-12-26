@@ -197,12 +197,12 @@ static const uint8_t s_dev_qual[] = {
     0x0A, USB_DESCRIPTOR_TYPE_DEVICE_QUALIFIER, 0x00, 0x02, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00
 };
 
-static const char *s_str_mtp[]   = { "\x09\x04", "Rhodes Island", "ArkEPass MTP",   "EPASS-RTOS-0001", "MTP" };
-static const char *s_str_cdc[]   = { "\x09\x04", "Rhodes Island", "ArkEPass Shell", "EPASS-RTOS-0002", "CDC" };
-static const char *s_str_ecm[] = { "\x09\x04", "Gunmu", "Gunmu USB Ethernet", "GM-ECM-0001", "02E550000102" };
-static const char *s_str_rndis[] = { "\x09\x04", "Rhodes Island", "ArkEPass RNDIS", "EPASS-RTOS-0003", "RNDIS" };
-static const char *s_str_msc[]   = { "\x09\x04", "Rhodes Island", "ArkEPass Disk",  "EPASS-RTOS-0004", "MSC" };
-static const char *s_str_epass[] = { "\x09\x04", "Rhodes Island", "Electric Pass",  "EPASS-RTOS-0203", "ePass USB Responder" };
+static const char *s_str_mtp[]   = { "\x09\x04", "INTERTIDAL", "INTERTIDAL MTP",   "EPASS-RTOS-0001", "MTP" };
+static const char *s_str_cdc[]   = { "\x09\x04", "INTERTIDAL", "INTERTIDAL Shell", "EPASS-RTOS-0002", "CDC" };
+static const char *s_str_ecm[] = { "\x09\x04", "INTERTIDAL", "INTERTIDAL USB Ethernet", "GM-ECM-0001", "02E550000102" };
+static const char *s_str_rndis[] = { "\x09\x04", "INTERTIDAL", "INTERTIDAL RNDIS", "EPASS-RTOS-0003", "RNDIS" };
+static const char *s_str_msc[]   = { "\x09\x04", "INTERTIDAL", "INTERTIDAL Disk",  "EPASS-RTOS-0004", "MSC" };
+static const char *s_str_epass[] = { "\x09\x04", "INTERTIDAL", "INTERTIDAL Pass",  "EPASS-RTOS-0203", "ePass USB Responder" };
 
 static const uint8_t *dev_desc_cb(uint8_t speed)
 {
@@ -509,7 +509,7 @@ static int epm_cli_exec(void *ctx, const char *cmd, char *out_buf, size_t out_ca
 
     /* Small POSIX shims commonly probed by ePass Web Manager / pyhost */
     if (strncmp(cmd, "uname", 5) == 0) {
-        epm_cli_out_cb("FreeRTOS ArkEPass 11.3.3 armv5tejl F1C200s\n", &cap);
+        epm_cli_out_cb("FreeRTOS INTERTIDAL 11.3.3 armv5tejl F1C200s\n", &cap);
         if (out_len) *out_len = cap.len;
         return 0;
     }

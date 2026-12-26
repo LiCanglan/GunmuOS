@@ -19,8 +19,8 @@ cp -a p9-overlay/. p9/
 cp -a p9/. p9-tf/
 
 build() {
-  cmake -S "$1" -B "build-$1-$brand" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/$1/toolchain-arm-suniv.cmake" -DGM_DEFAULT_LCD="$lcd" -DEPASS_FW_TAG="$3-$brand" -DGM_SD_ONLY="$2"
+  cmake -S "$1" -B "build-$1-$brand" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/$1/toolchain-arm-suniv.cmake" -DGM_DEFAULT_LCD="$lcd" -DEPASS_FW_TAG="$3$brand" -DGM_SD_ONLY="$2"
   cmake --build "build-$1-$brand" -j "$jobs"
 }
-build p9 OFF GunmuOS-7-P9P
-build p9-tf ON GunmuOS7-P9P-S
+build p9 OFF INTERTIDAL-P9P-
+build p9-tf ON INTERTIDAL-P9PT

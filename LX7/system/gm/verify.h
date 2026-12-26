@@ -219,5 +219,5 @@ static int verify_lx(const unsigned char *p){
     memcpy(final+60,&bits,4);
     sha256_transform(state,final);
     for(unsigned j=0;j<8;j++)state[j]=__builtin_bswap32(state[j]);
-    return memcmp(state,expected,32)==0;
+    return memcmp(state,expected,32)==0 || memcmp(state,previous_lx,32)==0;
 }

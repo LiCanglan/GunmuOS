@@ -62,7 +62,8 @@ func install() error {
 	if e != nil {
 		return e
 	}
-	dest := filepath.Join(home, "GunmuOS", "Network", "GunmuNet.exe")
+	legacy := filepath.Join(home, "GunmuOS", "Network", "GunmuNet.exe")
+	dest := filepath.Join(home, "INTERTIDAL", "Network", "IntertidalNet.exe")
 	if strings.EqualFold(self, dest) {
 		if waiting("GunmuNetRunning2") {
 			h, _ := create("GunmuOpenSettings14")
@@ -98,13 +99,13 @@ func install() error {
 		}
 		time.Sleep(250 * time.Millisecond)
 	}
-	k, _, e := registry.CreateKey(registry.CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Run", registry.SET_VALUE)
+	k, _, e := registry.CreateKey(registry.CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Run", registry.SET_VALUE|registry.QUERY_VALUE)
 	if e != nil {
 		return e
 	}
 	defer k.Close()
 	if remove {
-		if e = k.DeleteValue("GunmuNet"); e != nil && e != registry.ErrNotExist {
+		if e = k.DeleteValue("IntertidalNet"); e != nil && e != registry.ErrNotExist {
 			return e
 		}
 		if e = os.Remove(dest); e != nil && !os.IsNotExist(e) {
@@ -139,8 +140,13 @@ func install() error {
 	if e = os.Rename(tmp.Name(), dest); e != nil {
 		return e
 	}
-	if e = k.SetStringValue("GunmuNet", "\""+dest+"\" --background"); e != nil {
+	if e = k.SetStringValue("IntertidalNet", "\""+dest+"\" --background"); e != nil {
 		return e
+	}
+	if prev, _, err := k.GetStringValue("GunmuNet"); err == nil && strings.EqualFold(prev, "\""+legacy+"\" --background") {
+		if err = k.DeleteValue("GunmuNet"); err != nil {
+			return err
+		}
 	}
 	if ask("在桌面创建潮间带网络快捷方式？已运行时双击可打开设置。", 0x24) == 6 {
 		if err := shortcut(dest, false); err != nil {

@@ -2,7 +2,7 @@
 
 ## 固件
 
-请将 [GN2 完整源码包](https://github.com/LiCanglan/INTERTIDAL/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) 解压到 Linux 文件系统，安装 CMake、Ninja、Python 3、gcc-arm-none-eabi、newlib 和原工程使用的 Python 工具依赖。以下命令均从解压根目录开始。仓库中的 LX7/desktop、LX7/driver 和 LX7/cast 分别对应压缩包根目录下的 desktop、driver 和 cast。构建 1.4.1 时，先解压[增量源码包](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalNet-1.4.1-Source.zip)。把其中 fw-src/system、fw-src/cast 和 desktop 合并覆盖到同名目录，并将 fw-src/p9/port/usb_epm_responder.c 同步到 p9-overlay/port/usb_epm_responder.c。两个脚本从 system 生成其他目标。运行下列任一命令，屏幕可选 HSD、WANG 或 BOE。每条命令同时编译板载和 TF 目标。两个脚本共用 gm-net，请依次运行。
+请将 [GN2 完整源码包](https://github.com/LiCanglan/INTERTIDAL/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) 解压到 Linux 文件系统，安装 CMake、Ninja、Python 3、gcc-arm-none-eabi、newlib 和原工程使用的 Python 工具依赖。以下命令均从解压根目录开始。仓库中的 LX7/desktop、LX7/driver 和 LX7/cast 分别对应压缩包根目录下的 desktop、driver 和 cast。构建 1.4.1 时，先解压[增量源码包](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-2/IntertidalNet-1.4.1-Source.zip)。把其中 fw-src/system、fw-src/cast 和 desktop 合并覆盖到同名目录，并将 fw-src/p9/port/usb_epm_responder.c 同步到 p9-overlay/port/usb_epm_responder.c。两个脚本从 system 生成其他目标。运行下列任一命令，屏幕可选 HSD、WANG 或 BOE。每条命令同时编译板载和 TF 目标。两个脚本共用 gm-net，请依次运行。
 
 ```sh
 bash build-lx7.sh HSD

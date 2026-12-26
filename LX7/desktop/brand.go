@@ -13,8 +13,8 @@ var brands = []screenBrand{
 	{"BOE", "京东方 BOE", "3-BOE"},
 }
 
-var tfTag = "GunmuOS7-" + edition + "-S-"
-var bundleTag = "GunmuOS-7-" + edition + "-"
+var tfTag = "INTERTIDAL-" + edition + "T"
+var bundleTag = "INTERTIDAL-" + edition + "-"
 
 func brandFor(code string) (screenBrand, bool) {
 	for _, v := range brands {

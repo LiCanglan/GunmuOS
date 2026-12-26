@@ -1,8 +1,8 @@
 # 潮间带 7 · LX7P GN2
 
-[下载潮间带 完整包](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/INTERTIDAL-7-LX7P-Release.zip) · [SHA-256](../INTERTIDAL-SHA256SUMS.txt)
+[下载潮间带 完整包](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-2/INTERTIDAL-7-LX7P-Release.zip) · [SHA-256](../INTERTIDAL-SHA256SUMS.txt)
 
-潮间带 · INTERTIDAL 首次更名构建，已通过离线检查，尚未真机刷测。请先备份。LX7P 采用 GN2 浏览器自动切换版，不含 C3。P9P 为纯 RTOS。两者均包含 HSD、WANG、BOE 的板载和 TF 版本。Eco 采用原版刷写方式，会清空 NAND。旧镜像标识、配置路径和历史附件文件名保留，以兼容升级和下载。
+潮间带 · INTERTIDAL 机内名称更新版，已通过离线检查，尚未真机刷测。请先备份。LX7P 采用 GN2 浏览器自动切换版，不含 C3。P9P 为纯 RTOS。两者均包含 HSD、WANG、BOE 的板载和 TF 版本。Eco 采用原版刷写方式，会清空 NAND。旧镜像标识、配置路径和历史附件文件名保留，以兼容升级和下载。
 
 ## 历史版本与资料
 
@@ -18,12 +18,12 @@
 | [瀚彩 HSD 板载 OTA](https://github.com/LiCanglan/INTERTIDAL/releases/download/gunmunet-1.4.1/GunmuOS-7-LX7P-GN2-HSD.zip) | 4.62 MiB |
 | [老王 WANG 板载 OTA](https://github.com/LiCanglan/INTERTIDAL/releases/download/gunmunet-1.4.1/GunmuOS-7-LX7P-GN2-WANG.zip) | 4.62 MiB |
 | [京东方 BOE 板载 OTA](https://github.com/LiCanglan/INTERTIDAL/releases/download/gunmunet-1.4.1/GunmuOS-7-LX7P-GN2-BOE.zip) | 4.62 MiB |
-| [潮间带网络 Windows x64](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalNet-1.4.1-Windows-x64.zip) | 2.46 MiB |
+| [潮间带网络 Windows x64](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-2/IntertidalNet-1.4.1-Windows-x64.zip) | 2.46 MiB |
 | [两套固件、刷写器及旧版网络源码](https://github.com/LiCanglan/INTERTIDAL/releases/download/gn2-cast-1.1.1/Gunmu-GN2-Source.tar.gz) | 218.79 MiB |
 
 [校验清单](SHA256SUMS.txt) · [构建说明和上游来源](../BUILD.md) · [刷写器](../LX7/desktop) · [潮间带网络](../LX7/driver) · [副屏源码](../LX7/cast)
 
-完整包已包含[潮间带网络 1.4.1](../Network/README.md) 和可选虚拟显示驱动。仅修复旧插件 1.1.1 的硬解可单独更新电脑端。启用垂直同步需更新固件和插件。[网络、刷写器与板端更新源码](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalNet-1.4.1-Source.zip) · [应用开发标准](../SDK/README.md)
+完整包已包含[潮间带网络 1.4.1](../Network/README.md) 和可选虚拟显示驱动。仅修复旧插件 1.1.1 的硬解可单独更新电脑端。启用垂直同步需更新固件和插件。[网络、刷写器与板端更新源码](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-2/IntertidalNet-1.4.1-Source.zip) · [应用开发标准](../SDK/README.md)
 
 ## 安装与升级
 

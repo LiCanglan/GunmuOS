@@ -56,7 +56,7 @@ void gn_net_service_get_status(net_status_t *s){
     if(!s)return;
     memset(s,0,sizeof *s);
     s->active=gn_mode!=0;s->link_up=gn_online();
-    strcpy(s->ip_str,"Gunmu USB");strcpy(s->peer_ip_str,gn_mode!=GN_CAST?"WinUSB":channels[0].eof?"X":channels[0].peer?"Y":"Wait");
+    strcpy(s->ip_str,"INTERTIDAL USB");strcpy(s->peer_ip_str,gn_mode!=GN_CAST?"WinUSB":channels[0].eof?"X":channels[0].peer?"Y":"Wait");
 }
 void gn_net_service_set_pcmon_cb(net_udp_rx_cb_t cb,void *ctx){
     taskENTER_CRITICAL();gn_monitor=cb;gn_ctx=ctx;taskEXIT_CRITICAL();

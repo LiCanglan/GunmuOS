@@ -116,7 +116,7 @@ static void on_enter(lv_event_t *e)
         syscfg_data_t *c = vfs_get_syscfg();
         char banner[160];
         snprintf(banner, sizeof(banner),
-                 "ArkEPass FreeRTOS Console\nRev %s (%s) | ARM926 @ %lu MHz\n",
+                 "INTERTIDAL FreeRTOS Console\nRev %s (%s) | ARM926 @ %lu MHz\n",
                  c ? syscfg_board_rev_name(c->board_rev) : "0.6",
                  c ? syscfg_screen_name(c->screen_type) : "laowu",
                  (unsigned long)(bsp_ccu_get_cpu_hz() / 1000000UL));

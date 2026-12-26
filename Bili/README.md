@@ -8,10 +8,10 @@ GMA 独立应用，支持直接播放、下载到本地和 USB 网络桥。
 
 | 下载 | 大小 |
 |---|---:|
-| [通行证应用及双端网络桥](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalBili-1.3-LX7.zip) | 17.47 MiB |
-| [Android 网络桥 APK](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalBridge-1.3.apk) | 0.02 MiB |
-| [Windows 网络桥](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalBridge-Windows.exe) | 17.68 MiB |
-| [应用及网络桥源码](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalBili-1.3-Source.zip) | 0.07 MiB |
+| [通行证应用及双端网络桥](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-2/IntertidalBili-1.3-LX7.zip) | 17.47 MiB |
+| [Android 网络桥 APK](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-2/IntertidalBridge-1.3.apk) | 0.02 MiB |
+| [Windows 网络桥](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-2/IntertidalBridge-Windows.exe) | 17.68 MiB |
+| [应用及网络桥源码](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-2/IntertidalBili-1.3-Source.zip) | 0.07 MiB |
 
 [SHA-256 校验清单](SHA256SUMS.txt)
 

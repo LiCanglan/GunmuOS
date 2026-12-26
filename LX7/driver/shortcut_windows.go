@@ -14,7 +14,8 @@ $ErrorActionPreference='Stop'
 $path=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) '潮间带网络.lnk'
 $w=New-Object -ComObject WScript.Shell
 $s=$w.CreateShortcut($path)
-if((Test-Path -LiteralPath $path) -and $s.TargetPath -ne $env:GM_NET_DEST){if($env:GM_NET_REMOVE -eq 'true'){exit};throw 'Shortcut already in use'}
+$legacy=Join-Path $env:LOCALAPPDATA 'GunmuOS\Network\GunmuNet.exe'
+if((Test-Path -LiteralPath $path) -and $s.TargetPath -ne $env:GM_NET_DEST -and $s.TargetPath -ne $legacy){if($env:GM_NET_REMOVE -eq 'true'){exit};throw 'Shortcut already in use'}
 if($env:GM_NET_REMOVE -eq 'true'){
  if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path}
 }else{

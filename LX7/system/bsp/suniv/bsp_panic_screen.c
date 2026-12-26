@@ -401,7 +401,7 @@ static void panic_render_to_canvas(const panic_canvas_t *cv,
     for (uint32_t i = 0; i < PANIC_FONT_H; i++) {
         panic_hline(cv, 0, i, cv->width, accent);
     }
-    panic_puts(cv, 1, 0, title ? title : "ARKEPASS RTOS PANIC",
+    panic_puts(cv, 1, 0, title ? title : "INTERTIDAL RTOS PANIC",
                cols, (accent == fg) ? bg : fg, accent);
 
     bool show_logo = (cols >= 32U && rows >= 12U);
@@ -416,7 +416,7 @@ static void panic_render_to_canvas(const panic_canvas_t *cv,
     uint32_t xinfo = show_logo ? 14U : 0U;
     uint32_t yinfo = show_logo ? 2U : 1U;
     char line[80];
-    panic_puts(cv, xinfo, yinfo++, "ArkEPass FreeRTOS (F1C200s)", cols, fg, bg);
+    panic_puts(cv, xinfo, yinfo++, "INTERTIDAL FreeRTOS (F1C200s)", cols, fg, bg);
     snprintf(line, sizeof(line), "DEBE L%d %ux%u %ubpp",
              cv->layer, (unsigned)cv->width, (unsigned)cv->height, (unsigned)(cv->bpp * 8U));
     panic_puts(cv, xinfo, yinfo++, line, cols, fg, bg);
@@ -493,7 +493,7 @@ void bsp_disp_panic_preview(uint32_t duration_ms)
         return;
     }
 
-    panic_render_to_canvas(&cv, "ARKEPASS PANIC PREVIEW", "CLI self-test (auto-restoring)");
+    panic_render_to_canvas(&cv, "INTERTIDAL PANIC PREVIEW", "CLI self-test (auto-restoring)");
     arm926_clean_dcache_all();
 
     if (cv.bpp == 2U) {

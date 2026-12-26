@@ -17,8 +17,8 @@ mkdir -p tf-system
 cp -a system/. tf-system/
 cp -a tf-overlay/. tf-system/
 build() {
-  cmake -S "$1" -B "build-$1-$brand" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/$1/toolchain-arm-suniv.cmake" -DGM_DEFAULT_LCD="$lcd" -DEPASS_FW_TAG="$3-$brand" -DGM_SD_ONLY="$2"
+  cmake -S "$1" -B "build-$1-$brand" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/$1/toolchain-arm-suniv.cmake" -DGM_DEFAULT_LCD="$lcd" -DEPASS_FW_TAG="$3$brand" -DGM_SD_ONLY="$2"
   cmake --build "build-$1-$brand" -j "$jobs"
 }
-build system OFF GunmuOS-7-LX7P
-build tf-system ON GunmuOS7-LX7P-S
+build system OFF INTERTIDAL-LX7P-
+build tf-system ON INTERTIDAL-LX7PT

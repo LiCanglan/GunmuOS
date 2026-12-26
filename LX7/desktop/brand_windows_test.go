@@ -107,7 +107,7 @@ func TestGunmuLinux(t *testing.T) {
 			t.Fatal(e)
 		}
 		for _, fail := range []string{"write", "verify", "switch", "space", "wrong", "p9", "noTF", "backup", "same", "new", ""} {
-			info := &EPMDeviceInfo{Runtime: "Gunmu-LX7P-EPAPP1-GMA11", NANDTotalBytes: 80 << 20, NANDFreeBytes: 16 << 20, SDMounted: true, SDFreeBytes: 16 << 20}
+			info := &EPMDeviceInfo{Runtime: "INTERTIDAL-LX7P-EPAPP1-GMA11", NANDTotalBytes: 80 << 20, NANDFreeBytes: 16 << 20, SDMounted: true, SDFreeBytes: 16 << 20}
 			old := []byte("original")
 			d := &disk{files: map[string][]byte{dest: old}, fail: fail}
 			upload := b
@@ -120,7 +120,7 @@ func TestGunmuLinux(t *testing.T) {
 				info.NANDFreeBytes = 0
 				info.SDFreeBytes = 0
 			case "p9":
-				info.Runtime = "Gunmu-P9P-EPAPP1-GMA11"
+				info.Runtime = "INTERTIDAL-P9P-EPAPP1-GMA11"
 			case "wrong":
 				upload = old
 			case "noTF":
@@ -179,6 +179,23 @@ func TestGunmuLocalOnly(t *testing.T) {
 		h.ServeHTTP(w, req)
 		if (w.Code == 200) != (origin == "http://"+host) {
 			t.Fatal(origin, w.Code)
+		}
+	}
+}
+
+func TestIntertidalNames(t *testing.T) {
+	cat := LoadAppCatalog()
+	if len(cat) != 7 {
+		t.Fatal(len(cat))
+	}
+	for _, a := range cat {
+		if len(a.Manifest.Name) < len("潮间带") || a.Manifest.Name[:len("潮间带")] != "潮间带" {
+			t.Fatal(a.Manifest.Name)
+		}
+	}
+	for _, rt := range []string{"Gunmu-LX7P-EPAPP1-GMA11-GN2", "INTERTIDAL-LX7P-EPAPP1-GMA11-GN2", "INTERTIDAL-P9P-EPAPP1-GMA11-GN2"} {
+		if e := compatible(&EPMDeviceInfo{Runtime: rt, NANDTotalBytes: 1}, false); e != nil {
+			t.Fatal(e)
 		}
 	}
 }

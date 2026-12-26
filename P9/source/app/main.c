@@ -22,7 +22,7 @@ void bsp_panic(const char *msg)
     bsp_uart0_puts("\n*** PANIC: ");
     bsp_uart0_puts(msg ? msg : "unknown");
     bsp_uart0_puts(" ***\n(press 'r' on UART0 to reboot)\n");
-    bsp_disp_panic_screen("ARKEPASS RTOS PANIC", msg ? msg : "fatal error");
+    bsp_disp_panic_screen("INTERTIDAL RTOS PANIC", msg ? msg : "fatal error");
     for (;;) {
         int ch = bsp_uart0_getc_nonblock();
         if (ch == 'r' || ch == 'R') {

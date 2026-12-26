@@ -1,8 +1,8 @@
 # 潮间带 Eco 6.1 R7T · Linux 5.4.302
 
-[下载潮间带 完整包](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/INTERTIDAL-Eco6.1-R7T.zip) · [SHA-256](../INTERTIDAL-SHA256SUMS.txt)
+[下载潮间带 完整包](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-2/INTERTIDAL-Eco6.1-R7T.zip) · [SHA-256](../INTERTIDAL-SHA256SUMS.txt)
 
-潮间带 · INTERTIDAL 首次更名构建，已通过离线检查，尚未真机刷测。请先备份。LX7P 采用 GN2 浏览器自动切换版，不含 C3。P9P 为纯 RTOS。两者均包含 HSD、WANG、BOE 的板载和 TF 版本。Eco 采用原版刷写方式，会清空 NAND。旧镜像标识、配置路径和历史附件文件名保留，以兼容升级和下载。
+潮间带 · INTERTIDAL 机内名称更新版，已通过离线检查，尚未真机刷测。请先备份。LX7P 采用 GN2 浏览器自动切换版，不含 C3。P9P 为纯 RTOS。两者均包含 HSD、WANG、BOE 的板载和 TF 版本。Eco 采用原版刷写方式，会清空 NAND。旧镜像标识、配置路径和历史附件文件名保留，以兼容升级和下载。
 
 ## 历史版本与资料
 
