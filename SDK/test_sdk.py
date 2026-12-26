@@ -1,5 +1,5 @@
 import unittest, struct, zlib
-from gunmu import validate
+from intertidal import validate
 
 class Format(unittest.TestCase):
     def image(self, at=0):

@@ -64,8 +64,8 @@ public final class MainActivity extends Activity {
         });
         sheet=new LinearLayout(this);sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(26),dp(24),dp(26),dp(30));view.addView(sheet);setContentView(view);
-        label("GUNMU   /   LX7      +      USB",13,MINT,10).setLetterSpacing(.09f);
-        label("滚木网络桥",34,WHITE,10).setTypeface(Typeface.DEFAULT_BOLD);
+        label("INTERTIDAL /   LX7      +      USB",13,MINT,10).setLetterSpacing(.09f);
+        label("潮间带网络桥",34,WHITE,10).setTypeface(Typeface.DEFAULT_BOLD);
         status=label("",21,MINT,40);
         count=label("",15,GREY,6);
         button=new Button(this);button.setTextSize(17);button.setTextColor(INK);

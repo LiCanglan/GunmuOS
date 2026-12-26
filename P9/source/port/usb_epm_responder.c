@@ -443,7 +443,7 @@ static void handle_devinfo(epm_responder_t *r, uint32_t req_id)
     snprintf(sd_free_buf,    sizeof(sd_free_buf),    "%llu", (unsigned long long)si.sd_free_bytes);
 
     epm_kv_out_t kvs[11] = {
-        { "model",            "LITTORAL OS P9P / JLC 0.3.1" },
+        { "model",            "INTERTIDAL P9P / JLC 0.3.1" },
         { "kernel",           "FreeRTOS 11.3.3" },
         { "rootfs",           "NAME=\"ArkEPass FreeRTOS\"\nVERSION=\"Next-1.0\"\nID=epass-rtos\n" },
         { "app",              "Gunmu-P9P-EPAPP1-GMA11-GN2" },

@@ -27,11 +27,7 @@
     ROMFS_BLOB blob_font_fa,         "assets/fonts/Font-Awesome-7-Free-Solid-900.otf"
 #ifdef EPASS_EMBED_CJK_FONTS
     ROMFS_BLOB blob_font_sans,       "assets/fonts/SourceHanSansSC-Regular-opt.otf"
-    /* Existing app paths resolve to the shared sans outlines. */
-    .global blob_font_serif_start
-    .global blob_font_serif_end
-    .set blob_font_serif_start, blob_font_sans_start
-    .set blob_font_serif_end, blob_font_sans_end
+    ROMFS_BLOB blob_font_serif, "assets/fonts/SourceHanSerifSC-Heavy-sub.otf"
 #endif
 
     ROMFS_BLOB blob_boot_logo_zlib,      "generated/boot_logo.zlib"

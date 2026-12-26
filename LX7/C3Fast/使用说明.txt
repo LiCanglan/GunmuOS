@@ -1,4 +1,4 @@
-﻿滚木网络 C3 TCP2 · ESP32-C3 SuperMini
+﻿潮间带网络 C3 TCP2 · ESP32-C3 SuperMini
 配合 LX7P-C3-Fast 版通行证使用。原有 GPIO4 RX、GPIO5 TX、共地接法保持不变。
 优先用 Arduino IDE 打开 GunmuC3Bridge/GunmuC3Bridge.ino，ESP32C3 Dev Module，USB CDC On Boot Enabled，4 MB 默认分区，不擦除所有闪存。已在 Arduino ESP32 2.0.9 编译。
 随附 BIN 仅为应用分区，仅适用于已核对默认分区表且从 app0 启动的 4MB C3，写入偏移 0x10000，不能写到 0x0。不要写进通行证。

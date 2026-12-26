@@ -773,14 +773,14 @@ SEC(12) static void device(int f){
     head(2,2);
     put(A_EPASS,64,105,TEXT,BG);
     put(A_CPU+(S->ram==64?1:S->ram==32?0:2),64,145,LABEL,BG);
-    line("LITTORAL OS / 7",64,178,190,SOFT,BG,0);
+    line("INTERTIDAL / 7",64,178,190,SOFT,BG,0);
     marks(243,101,4,EDGE);
     for(int i=0;i<6;i++){
         int y=225+i*42;
         box(LEFT,y-21,ROW_W,1,EDGE);
         if(i==3)line("构建编号",62,y,144,SOFT,BG,0);else put(A_DIAG+i,62,y,SOFT,BG);
         if(i<2)put(A_DEV+i,-272,y,TEXT,BG);
-        if(i==2)line("临海 OS 7",202,y,274,TEXT,BG,0);
+        if(i==2)line("潮间带 7",202,y,274,TEXT,BG,0);
         if(i==3){
             char msg[9];
             for(int j=0;j<8;j++)msg[j]="0123456789ABCDEF"[(S->crc>>(28-4*j))&15];
@@ -837,7 +837,7 @@ SEC(14) void authorization(U count){
     box(18,384,324,1,EDGE);
     for(int i=0;i<4;i++){
         int y=405+28*i;
-        put(A_ITEM+i,20,y,SOFT,b);if(i==2)line("临海 OS 7",270,y,345,TEXT,b,0);else put(A_DETAIL+i+(i<2?(S->ram==64?5:S->ram==32?0:7):(i==3&&g.sd)),-340,y,TEXT,b);
+        put(A_ITEM+i,20,y,SOFT,b);if(i==2)line("潮间带 7",264,y,345,TEXT,b,0);else put(A_DETAIL+i+(i<2?(S->ram==64?5:S->ram==32?0:7):(i==3&&g.sd)),-340,y,TEXT,b);
     }
     put(A_COUNT,20,517,SOFT,b);
     put(A_COUNT+1,-340,517,LABEL,b);
@@ -1116,11 +1116,11 @@ void gm_battery(void){
 void bili_wait(H *fb,int lost){
     H *old=S->fb;S->fb=fb;
     for(int i=0;i<360*640;i++)fb[i]=rgb(0x0d1620);
-    line("LITTORAL OS     /     USB",28,50,346,0x68ddf4,0x0d1620,0);
+    line("INTERTIDAL     /     USB",28,50,346,0x68ddf4,0x0d1620,0);
     line("哔哩哔哩",28,194,342,0xff80ab,0x0d1620,1);
     line(lost?"连接断开，等待重连":"等待电脑连接",28,241,342,0xf7f9fa,0x0d1620,1);
     line("请用数据线连接电脑",28,297,342,0xbed1dd,0x0d1620,0);
-    line("打开滚木哔哩哔哩上位机",28,328,342,0xbed1dd,0x0d1620,0);
+    line("打开潮间带哔哩哔哩上位机",28,328,342,0xbed1dd,0x0d1620,0);
     line("长按 4 退出",28,582,342,0x68ddf4,0x0d1620,0);
     S->fb=old;
 }

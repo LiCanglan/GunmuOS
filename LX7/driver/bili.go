@@ -19,7 +19,7 @@ var le = binary.LittleEndian
 const gn1 = 0x314e4d47
 const gn2 = 0x324e4d47
 
-var protocol = errors.New("滚木网络帧无效")
+var protocol = errors.New("潮间带网络帧无效")
 
 func header(a, b, c, d, e uint32) []byte {
 	p := make([]byte, 20)

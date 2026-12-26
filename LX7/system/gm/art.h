@@ -1,4 +1,4 @@
-#define ART_BASE 1860608
+#define ART_BASE 1891200
 #define A_LOGO 0
 #define A_FALL 1
 #define A_SEAL 2

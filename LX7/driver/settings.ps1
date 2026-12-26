@@ -6,7 +6,7 @@ $path=Join-Path $PSScriptRoot 'cast.json'
 $p=@{Mode='auto';Size='auto';FPS=60;Kbps=3500;Cursor=$true;Tiles=$false}
 if(Test-Path $path){$p=Get-Content $path -Raw -Encoding UTF8|ConvertFrom-Json}
 $f=New-Object Windows.Forms.Form
-$f.Text='滚木网络 · 显示来源与分辨率'
+$f.Text='潮间带网络 · 显示来源与分辨率'
 $f.ClientSize=New-Object Drawing.Size(454,455)
 $f.Font=New-Object Drawing.Font('Microsoft YaHei UI',10)
 $f.StartPosition='Manual'

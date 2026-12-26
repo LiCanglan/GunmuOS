@@ -22,7 +22,7 @@ public final class Bridge extends Service {
         nm.createNotificationChannel(new NotificationChannel("bridge","USB 中继",NotificationManager.IMPORTANCE_LOW));
         PendingIntent stop=PendingIntent.getService(this,2,new Intent(this,Bridge.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE);
         PendingIntent ui=PendingIntent.getActivity(this,3,new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE);
-        Notification n=new Notification.Builder(this,"bridge").setSmallIcon(R.drawable.link).setContentTitle("滚木网络桥")
+        Notification n=new Notification.Builder(this,"bridge").setSmallIcon(R.drawable.link).setContentTitle("潮间带网络桥")
             .setContentText("正在为通行证中继网络").setContentIntent(ui).setOngoing(true)
             .addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,"停止",stop).build()).build();
         try{startForeground(13,n);}catch(RuntimeException e){state="启动失败，请重新授权";stopSelf();return START_NOT_STICKY;}

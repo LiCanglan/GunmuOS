@@ -1,4 +1,4 @@
-/* LITTORAL OS keeps its slashed gauge in the drawer. Legacy utility pages
+/* INTERTIDAL keeps its slashed gauge in the drawer. Legacy utility pages
  * retain the clock. The DEBE battery bitmap is for the CLI diagnostic only. */
 #include "ui_status_bar_next.h"
 

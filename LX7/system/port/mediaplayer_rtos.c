@@ -26,6 +26,8 @@ typedef struct {
     bool                 video_plane_parked;
     atomic_bool          background_covered;
     int                  cap_count;
+    uint64_t             recover_until;
+    bool                 boot_attempted;
 } mp_rtos_priv_t;
 
 static inline void *slot_to_userdata(mediaplayer_t *mp, int slot)
@@ -201,6 +203,7 @@ static void *mp_decode_thread(void *param)
                 usleep(25000);
             }
             if (rd != MP4_OK || !au) {
+                if (mp->thread.requested_stop) goto exit_thread;
                 mediaplayer_set_error(mp, MEDIAPLAYER_ERROR_FATAL,
                                       (rd == MP4_ERR_IO) ? MP_PLAY_SOURCE_LOST : MP_PLAY_UNAVAILABLE);
                 pthread_rwlock_wrlock(&mp->thread.rwlock);
@@ -287,6 +290,8 @@ exit_thread:
     return NULL;
 }
 
+static int mp_stop_locked(mediaplayer_t *mp);
+
 static int mp_open_and_spawn_locked(mediaplayer_t *mp)
 {
     mp_rtos_priv_t *p = (mp_rtos_priv_t *)mp->priv;
@@ -342,8 +347,15 @@ static int mp_open_and_spawn_locked(mediaplayer_t *mp)
         }
         uint32_t alloc_nal = p->demux.max_sample_size;
         if (alloc_nal < 128U * 1024U) alloc_nal = 128U * 1024U;
-        if (bsp_cedrus_session_open(&p->cedrus, p->demux.width, p->demux.height,
-                                    (uint32_t)cap_count, alloc_nal) != 0) {
+        int floor = max_ref + reorder + 2;
+        if (floor < 6) floor = 6;
+        int opened;
+        for (;;) {
+            opened = bsp_cedrus_session_open(&p->cedrus,p->demux.width,p->demux.height,(uint32_t)cap_count,alloc_nal);
+            if (!opened || cap_count <= floor) break;
+            --cap_count;
+        }
+        if (opened) {
             log_error("mediaplayer: Cedrus session open failed (%ux%u cap=%d)",
                       p->demux.width, p->demux.height, cap_count);
             mp4_close(&p->demux);
@@ -372,6 +384,7 @@ static int mp_open_and_spawn_locked(mediaplayer_t *mp)
     p->video_plane_parked = false;
 
     if (pthread_create(&mp->decode_thread, NULL, mp_decode_thread, mp) != 0) {
+        mp_stop_locked(mp);
         return MP_PLAY_UNAVAILABLE;
     }
     mp->decode_thread_started = 1;
@@ -407,6 +420,9 @@ static int mp_stop_locked(mediaplayer_t *mp)
         p->demux_open = false;
     }
 
+    // Never propagate a previous source loss to the next operator.
+    mp->thread.state = 0;
+    p->recover_until = 0;
     mp->session_open = false;
     atomic_store(&mp->running, 0);
     return 0;
@@ -470,10 +486,23 @@ int mediaplayer_play_video(mediaplayer_t *mp, const char *file, bool prts_owned)
     pthread_mutex_lock(&mp->state_mutex);
     mp_stop_locked(mp);
     mediaplayer_clear_error(mp);
+    if (atomic_load(&mp->held)) {
+        pthread_mutex_unlock(&mp->state_mutex);
+        return MP_PLAY_BUSY;
+    }
     mp->prts_owned = prts_owned;
     snprintf(mp->input_path, sizeof(mp->input_path), "%s", file);
     snprintf(mp->video_path, sizeof(mp->video_path), "%s", file);
+    mp_rtos_priv_t *p = mp->priv;
+    p->recover_until = 0;
+    bool first = prts_owned && !p->boot_attempted;
+    if (first) p->boot_attempted = true;
     int rc = mp_open_and_spawn_locked(mp);
+    if (first && rc == MP_PLAY_UNAVAILABLE && !atomic_load(&mp->held)) {
+        usleep(150000);
+        if (!atomic_load(&mp->held)) rc = mp_open_and_spawn_locked(mp);
+    }
+    if (prts_owned && rc == 0) p->recover_until = bsp_timer_get_us64() + 6000000ULL;
     pthread_mutex_unlock(&mp->state_mutex);
     return rc;
 }
@@ -532,12 +561,29 @@ int mediaplayer_reap_decode_error(mediaplayer_t *mp, char *prts_path, size_t pat
     if (atomic_load(&mp->error_level) == MEDIAPLAYER_ERROR_NONE) {
         return 0;
     }
+    pthread_mutex_lock(&mp->state_mutex);
     int code = atomic_exchange(&mp->error_code, 0);
     atomic_store(&mp->error_level, MEDIAPLAYER_ERROR_NONE);
     atomic_store(&mp->fatal_error, 0);
-    if (mp->prts_owned && prts_path && path_size > 0U) {
+    mp_rtos_priv_t *p = mp->priv;
+    if (!mp->prts_owned || !mp->session_open || atomic_load(&mp->held)) code = 0;
+    if (code && prts_path && path_size > 0U)
         snprintf(prts_path, path_size, "%s", mp->input_path);
+    // Each newly selected local video can recover once, under the session lock.
+    if (code && p) {
+        bool recover = p->recover_until && bsp_timer_get_us64() < p->recover_until &&
+            (code == MP_PLAY_UNAVAILABLE || code == MP_PLAY_SOURCE_LOST);
+        p->recover_until = 0;
+        mp_stop_locked(mp);
+        if (recover && !atomic_load(&mp->held)) {
+            log_warn("PRTS session reopen after decoder error %d", code);
+            if (p->cedrus.active) bsp_cedrus_session_close(&p->cedrus);
+            usleep(80000);
+            if (!atomic_load(&mp->held)) code = mp_open_and_spawn_locked(mp);
+        }
+        if (atomic_load(&mp->held)) code = 0;
     }
+    pthread_mutex_unlock(&mp->state_mutex);
     return code;
 }
 

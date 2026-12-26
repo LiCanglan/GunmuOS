@@ -41,7 +41,7 @@ func settings() {
 	}
 	defer syscall.CloseHandle(h)
 	if exists {
-		title, _ := syscall.UTF16PtrFromString("滚木网络 · 显示来源与分辨率")
+		title, _ := syscall.UTF16PtrFromString("潮间带网络 · 显示来源与分辨率")
 		if w, _, _ := modUser32.NewProc("FindWindowW").Call(0, uintptr(unsafe.Pointer(title))); w != 0 {
 			menuProc("ShowWindow", w, 9)
 			menuProc("SetForegroundWindow", w)

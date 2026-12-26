@@ -1,4 +1,4 @@
-/* Gunmu Net v2. Shared EPM 78/79 pull transport; one active plugin per UI.
+/* INTERTIDAL Net v2. Shared EPM 78/79 pull transport; one active plugin per UI.
  * All channel pointers are owned by the app. The USB task copies bytes only
  * while inside the same critical section as close/unload. */
 #include "net_service.h"

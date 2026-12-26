@@ -1,0 +1,215 @@
+#include "ui/font_registry.h"
+#include "ui_metrics.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#include "utils/log.h"
+
+// 字体文件路径解析（两种后端，只影响"文件名 -> 路径"这一层）：
+//   - FONT_REGISTRY_DIR 编译期给定字体目录: 设备侧 = pkg-config(epass-fonts) 的
+//     /usr/share/fonts/epass。
+//   - 未定义 (PC Target / 纯本地 dev 构建): 回退可执行文件同级 res/fonts (respath)，
+//     仓库四款字体随构建拷入。
+// FreeType 关了 LVGL port (PORT=0) ⇒ 直接走 stdio 文件路径，无 lv_fs 盘符。
+#ifndef FONT_REGISTRY_DIR
+#include "config.h"
+#include "utils/respath.h"
+#endif
+
+// FreeType 字形缓存条目数 (弱端取较小值，跑起来盯 RAM 再调)
+#ifndef FONT_REGISTRY_GLYPH_CACHE_CNT
+#define FONT_REGISTRY_GLYPH_CACHE_CNT 256
+#endif
+
+// 每个角色对应的字体文件名与默认 style。
+// lh_pct: 行高占字号的百分比, 用来覆写 FreeType 默认行高 (中文字体 hhea/typo metrics
+//   常带较大 line gap, 单行文字上下留白多)。0 = 保持字体默认 (多行正文要靠它撑行距)。
+typedef struct {
+    const char *filename;
+    lv_freetype_font_style_t style;
+    int lh_pct;
+} font_face_desc_t;
+
+static const font_face_desc_t s_faces[FONT_ROLE_COUNT] = {
+    [FONT_BODY]    = { "SourceHanSansSC-Regular.otf",       LV_FREETYPE_FONT_STYLE_NORMAL, 110 },
+#ifdef EPASS_BIGSCREEN_LITE
+    [FONT_TITLE]   = { "SourceHanSansSC-Regular.otf",       LV_FREETYPE_FONT_STYLE_NORMAL, 115 },
+    [FONT_DISPLAY] = { "SourceHanSansSC-Regular.otf",       LV_FREETYPE_FONT_STYLE_NORMAL, 115 },
+#else
+    [FONT_TITLE]   = { "SourceHanSerifSC-Heavy.otf",        LV_FREETYPE_FONT_STYLE_NORMAL, 115 },
+    [FONT_DISPLAY] = { "BebasNeue.otf",                     LV_FREETYPE_FONT_STYLE_NORMAL, 115 },
+#endif
+    [FONT_ICON]    = { "Font-Awesome-7-Free-Solid-900.otf", LV_FREETYPE_FONT_STYLE_NORMAL, 0   },
+};
+
+// 解析角色字体的文件路径（支持 /mnt/epass-data/fonts/ 外置完整字体优先覆盖）
+static void resolve_font_path(const font_face_desc_t *face, char *out, size_t out_sz)
+{
+#ifdef FONT_REGISTRY_DIR
+    char ext_path[256];
+    struct stat st;
+    snprintf(ext_path, sizeof(ext_path), "/mnt/epass-data/fonts/%s", face->filename);
+    if (stat(ext_path, &st) == 0 && st.st_size > 1024) {
+        snprintf(out, out_sz, "A:%s", ext_path);
+        return;
+    }
+    snprintf(out, out_sz, "%s/%s", FONT_REGISTRY_DIR, face->filename);
+#else
+    snprintf(out, out_sz, "%s/%s/%s", respath_dir(), RES_FONTS_SUBDIR, face->filename);
+#endif
+}
+
+// (role, px) -> lv_font_t* 缓存。组合很少，线性查找即可。
+#define FONT_CACHE_MAX 64
+typedef struct {
+    font_role_t role;
+    int px;            // 实际像素 (已套 S())
+    lv_font_t *font;
+    lv_font_t natural, bank;
+} font_cache_entry_t;
+
+static struct {
+    bool inited;
+    font_cache_entry_t entries[FONT_CACHE_MAX];
+    int count;
+} s_reg;
+
+int font_registry_init(void)
+{
+    if (s_reg.inited) {
+        return 0;
+    }
+    // FreeType 可能已被 LVGL 其它模块初始化过 (返回非 OK 即 "already initialized")，
+    // 这种情况视为成功，继续按角色建字体即可。
+    if (lv_freetype_init(FONT_REGISTRY_GLYPH_CACHE_CNT) != LV_RESULT_OK) {
+        log_warn("font_registry: lv_freetype_init returned non-OK (likely already initialized), continuing");
+    }
+    s_reg.count = 0;
+    s_reg.inited = true;
+#if defined(FONT_REGISTRY_DIR)
+    log_info("font_registry: initialized (dir=%s, glyph_cache=%d)",
+             FONT_REGISTRY_DIR, FONT_REGISTRY_GLYPH_CACHE_CNT);
+#else
+    log_info("font_registry: initialized (dir=%s/%s, glyph_cache=%d)",
+             respath_dir(), RES_FONTS_SUBDIR, FONT_REGISTRY_GLYPH_CACHE_CNT);
+#endif
+    return 0;
+}
+
+void font_registry_deinit(void)
+{
+    if (!s_reg.inited) {
+        return;
+    }
+    for (int i = 0; i < s_reg.count; i++) {
+        if (s_reg.entries[i].font) {
+            lv_freetype_font_delete(s_reg.entries[i].font);
+            s_reg.entries[i].font = NULL;
+        }
+    }
+    s_reg.count = 0;
+    lv_freetype_uninit();
+    s_reg.inited = false;
+}
+
+extern int index_of(unsigned cp);
+extern unsigned char gm_art[];
+static bool bank_dsc(const lv_font_t *font, lv_font_glyph_dsc_t *g, uint32_t cp, uint32_t next){
+    (void)next;
+    int i=index_of(cp);
+    if(i<0)return false;
+    const unsigned char *src=gm_art+64*i;
+    unsigned j=0;
+    while(j<64&&!src[j])j++;
+    if(j==64)return false;
+    int n=font->line_height;
+    *g=(lv_font_glyph_dsc_t){.gid.index=i,.format=LV_FONT_GLYPH_FORMAT_A8,
+        .adv_w=n,.box_w=n,.box_h=n,.ofs_y=-font->base_line};
+    return true;
+}
+static const void *bank_draw(lv_font_glyph_dsc_t *g, lv_draw_buf_t *buf){
+    if(!buf||!buf->data||!g->box_w||!g->box_h)return NULL;
+    const unsigned char *src=gm_art+64*g->gid.index;
+    for(unsigned y=0;y<g->box_h;y++){
+        unsigned char *row=buf->data+y*buf->header.stride;
+        const unsigned char *p=src+(y*16/g->box_h)*4;
+        for(unsigned x=0;x<g->box_w;x++){
+            unsigned k=x*16/g->box_w;
+            row[x]=85*((p[k/4]>>(2*(k%4)))&3);
+        }
+    }
+    lv_draw_buf_flush_cache(buf,NULL);
+    return buf;
+}
+
+const lv_font_t *font_get(font_role_t role, int base_px)
+{
+    if (role < 0 || role >= FONT_ROLE_COUNT) {
+        log_error("font_registry: invalid role %d", (int)role);
+        return LV_FONT_DEFAULT;
+    }
+    if (!s_reg.inited && font_registry_init() != 0) {
+        return LV_FONT_DEFAULT;
+    }
+
+    int px = S(base_px);
+
+    // 命中缓存
+    for (int i = 0; i < s_reg.count; i++) {
+        if (s_reg.entries[i].role == role && s_reg.entries[i].px == px) {
+            return s_reg.entries[i].font;
+        }
+    }
+
+    if (s_reg.count >= FONT_CACHE_MAX) {
+        log_error("font_registry: cache full (%d), reusing default", FONT_CACHE_MAX);
+        return LV_FONT_DEFAULT;
+    }
+
+    char path[256];
+    resolve_font_path(&s_faces[role], path, sizeof(path));
+
+    lv_font_t *font = lv_freetype_font_create(
+        path,
+        LV_FREETYPE_FONT_RENDER_MODE_BITMAP,
+        (uint32_t)px,
+        s_faces[role].style);
+
+    if (!font) {
+        log_error("font_registry: failed to load %s @ %dpx", path, px);
+        return LV_FONT_DEFAULT;
+    }
+    font_cache_entry_t *entry = &s_reg.entries[s_reg.count++];
+    entry->role = role;
+    entry->px = px;
+    entry->font = font;
+    int natural_height = font->line_height;
+
+    // 收紧单行字体行高 (减少上下留白, 便于垂直居中)。多行角色 lh_pct=0 保持默认。
+    if (s_faces[role].lh_pct > 0) {
+        font->line_height = (px * s_faces[role].lh_pct) / 100;
+    }
+
+    if(role==FONT_TITLE || role==FONT_DISPLAY){
+        font->fallback=font_get(FONT_BODY,base_px);
+    }else if(role==FONT_BODY){
+        entry->bank=(lv_font_t){.get_glyph_dsc=bank_dsc,.get_glyph_bitmap=bank_draw,
+            .line_height=px,.base_line=font->base_line-(font->line_height-px)/2,
+            .fallback=font_get(FONT_ICON,base_px)};
+        font->fallback=&entry->bank;
+    }
+    entry->natural = *font;
+    entry->natural.line_height = natural_height;
+
+    log_info("font_registry: loaded role=%d %s @ %dpx", (int)role, s_faces[role].filename, px);
+    return font;
+}
+
+const lv_font_t *font_natural_metrics(const lv_font_t *font)
+{
+    for (int i = 0; i < s_reg.count; ++i)
+        if (s_reg.entries[i].font == font) return &s_reg.entries[i].natural;
+    return font;
+}

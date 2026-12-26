@@ -20,7 +20,7 @@ var kernel = syscall.NewLazyDLL("kernel32.dll")
 var shell = syscall.NewLazyDLL("shell32.dll")
 
 func ask(text string, flags uintptr) uintptr {
-	title, _ := syscall.UTF16PtrFromString("滚木网络  ·  Gunmu Net")
+	title, _ := syscall.UTF16PtrFromString("潮间带网络  ·  INTERTIDAL Net")
 	body, _ := syscall.UTF16PtrFromString(text)
 	r, _, _ := modUser32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(body)), uintptr(unsafe.Pointer(title)), flags|0x10000)
 	return r
@@ -77,12 +77,12 @@ func install() error {
 	_, e = os.Stat(dest)
 	remove := false
 	if e == nil {
-		answer := ask("滚木网络已安装。\n\n是　更新并启动\n否　卸载滚木网络并移除登录自启\n取消　不做更改", 0x23)
+		answer := ask("潮间带网络已安装。\n\n是　更新并启动\n否　卸载潮间带网络并移除登录自启\n取消　不做更改", 0x23)
 		if answer != 6 && answer != 7 {
 			return nil
 		}
 		remove = answer == 7
-	} else if ask("安装滚木网络到当前用户，并在登录时自动启动？\n\n使用 Windows 自带的 WinUSB，连接通行证后按应用请求传输数据。投屏需要单独确认。再次运行安装程序可卸载。", 0x24) != 6 {
+	} else if ask("安装潮间带网络到当前用户，并在登录时自动启动？\n\n使用 Windows 自带的 WinUSB，连接通行证后按应用请求传输数据。投屏需要单独确认。再次运行安装程序可卸载。", 0x24) != 6 {
 		return nil
 	}
 	if waiting("GunmuNetRunning2") {
@@ -94,7 +94,7 @@ func install() error {
 			syscall.CloseHandle(h)
 		}
 		if waiting("GunmuNetRunning2") {
-			return fmt.Errorf("请先从系统托盘退出滚木网络")
+			return fmt.Errorf("请先从系统托盘退出潮间带网络")
 		}
 		time.Sleep(250 * time.Millisecond)
 	}
@@ -113,7 +113,7 @@ func install() error {
 		if err := shortcut(dest, true); err != nil {
 			ask(err.Error(), 16)
 		}
-		ask("滚木网络已卸载。", 0x40)
+		ask("潮间带网络已卸载。", 0x40)
 		return nil
 	}
 	if e = os.MkdirAll(filepath.Dir(dest), 0700); e != nil {
@@ -142,7 +142,7 @@ func install() error {
 	if e = k.SetStringValue("GunmuNet", "\""+dest+"\" --background"); e != nil {
 		return e
 	}
-	if ask("在桌面创建滚木网络快捷方式？已运行时双击可打开设置。", 0x24) == 6 {
+	if ask("在桌面创建潮间带网络快捷方式？已运行时双击可打开设置。", 0x24) == 6 {
 		if err := shortcut(dest, false); err != nil {
 			ask(err.Error(), 16)
 		}
@@ -150,7 +150,7 @@ func install() error {
 	if e = start(dest); e != nil {
 		return e
 	}
-	ask("已安装滚木网络。左键点击托盘图标设置副屏，右键调整帧率和码率。", 0x40)
+	ask("已安装潮间带网络。左键点击托盘图标设置副屏，右键调整帧率和码率。", 0x40)
 	return nil
 }
 
@@ -167,7 +167,7 @@ func tray() {
 	runtime.LockOSThread()
 	var i icon
 	notify := func(cmd uintptr) bool {
-		copy(i.tip[:], syscall.StringToUTF16("滚木网络 · "+status.Load().(string)))
+		copy(i.tip[:], syscall.StringToUTF16("潮间带网络 · "+status.Load().(string)))
 		ok, _, _ := shell.NewProc("Shell_NotifyIconW").Call(cmd, uintptr(unsafe.Pointer(&i)))
 		return ok != 0
 	}
@@ -265,6 +265,11 @@ func main() {
 	defer switchScreen(false)
 	go func() {
 		for !quitting.Load() {
+			if browserAttached() {
+				setStatus("浏览器模式 · USB 已让出")
+				time.Sleep(850 * time.Millisecond)
+				continue
+			}
 			_ = connect()
 			setStatus("等待通行证 · 请在设备端打开联网应用")
 			time.Sleep(850 * time.Millisecond)

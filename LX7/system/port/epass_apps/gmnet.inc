@@ -1,4 +1,4 @@
-/* Gunmu Net v2. Shared EPM 78/79 pull transport; one active plugin per UI.
+/* INTERTIDAL Net v2. Shared EPM 78/79 pull transport; one active plugin per UI.
  * All channel pointers are owned by the app. The USB task copies bytes only
  * while inside the same critical section as close/unload. */
 #include "net_service.h"
@@ -31,7 +31,7 @@ static void gn_end(void){
     gn_mode=0;gn_monitor=NULL;gn_ctx=NULL;
     taskEXIT_CRITICAL();
     gn_close(0);gn_close(1);
-    if(gn_saved!=USB_SVC_MODE_EPASS && usb_service_get_mode()==USB_SVC_MODE_EPASS)
+    if(usb_service_get_mode()==USB_SVC_MODE_EPASS)
         usb_service_set_mode(gn_saved);
 }
 static int gn_begin(const char *slug){
@@ -39,7 +39,7 @@ static int gn_begin(const char *slug){
                !strcmp(slug,"bambu_panel")?GN_PRINT:0;
     if(!m)return 0;
     gn_saved=usb_service_get_mode();
-    if(gn_saved!=USB_SVC_MODE_EPASS && usb_service_set_mode(USB_SVC_MODE_EPASS))return -1;
+    if(usb_service_network())return -1;
     taskENTER_CRITICAL();
     gn_id=++gn_next;gn_ping=xTaskGetTickCount()-pdMS_TO_TICKS(5000);
     gn_mode=m;

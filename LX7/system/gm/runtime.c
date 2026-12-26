@@ -126,7 +126,7 @@ bad:
 static void net_title(void){
     box(0,0,360,640,0x0d151e);
     box(20,34,35,4,0x55e6dd);
-    text(20,55,344,"GUNMU   /   NETWORK",0x55e6dd,1);
+    text(20,55,344,"INTERTIDAL /   NETWORK",0x55e6dd,1);
     text(20,101,344,"选择联网方式",0xffffff,1);
 }
 static int select_network(void){
@@ -150,7 +150,7 @@ static int select_network(void){
         if(k==2||k==6)sel=(sel+1)%3;
         if(k!=3)continue;
         if(usb_service_is_transfer_active())return 0;
-        if(sel==2)return usb_service_get_mode()==USB_SVC_MODE_EPASS||!usb_service_set_mode(USB_SVC_MODE_EPASS);
+        if(sel==2)return !usb_service_network();
         usb_service_set_mode(USB_SVC_MODE_NONE);
         phone_stage=0;
         phone_mode=sel?USB_SVC_MODE_RNDIS:USB_SVC_MODE_ECM;
@@ -182,11 +182,11 @@ int gm_run(const char*path){
     screen=(uint16_t*)ui_host_get_scanout_fb();if(!screen)return -1;
     canvas=screen+360*640;armed=held=raw=changed=down=sent=0;
     usb_svc_mode_t was=usb_service_get_mode();
-    if(was==USB_SVC_MODE_EPASS && path[0]=='@')run(path+1);
+    if(was==USB_SVC_MODE_EPASS && path[0]=='@'){if(!usb_service_network())run(path+1);}
     else if(select_network())run(path);
     show(-1);memset(screen,0,921600);
     if(phone_mode)phone_stop();
-    if(was!=usb_service_get_mode())usb_service_set_mode(was);
+    if(was==USB_SVC_MODE_EPASS || was!=usb_service_get_mode())usb_service_set_mode(was);
     for(int i=0;i<100&&bsp_lradc_poll_key(vfs_get_syscfg()->board_rev)!=EPASS_KEY_NONE;i++)vTaskDelay(pdMS_TO_TICKS(10));
     return 0;
 }

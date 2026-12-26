@@ -38,7 +38,7 @@ func (b screenBrand) file(dir string, sd bool) string {
 	if sd {
 		ext = ".img.zip"
 	}
-	return filepath.Join(dir, "Screens", b.Folder, "GunmuOS-"+edition+"-"+b.Code+ext)
+	return filepath.Join(dir, "Screens", b.Folder, "INTERTIDAL-"+edition+"-"+b.Code+ext)
 }
 func bundledFirmware(dir, code string) (*FirmwarePackage, error) {
 	b, ok := brandFor(code)

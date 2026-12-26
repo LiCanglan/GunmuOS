@@ -1,7 +1,7 @@
 {
   "slug": "bambu_panel",
   "name": "拓竹副屏",
-  "desc": "滚木网络 · 读取已有拓竹配置，支持 MQTT 与局域网 6000 端口相机",
+  "desc": "潮间带网络 · 读取已有拓竹配置，支持 MQTT 与局域网 6000 端口相机",
   "version": "1.1.0",
   "entry": "app_bambu_panel_main",
   "needs_file": false,

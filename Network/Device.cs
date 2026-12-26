@@ -17,7 +17,7 @@ public static class GunmuDev {
  var s=SetupDiCreateDeviceInfoList(ref g,IntPtr.Zero);Must(s!=new IntPtr(-1));Info d=new Info();d.cb=Marshal.SizeOf(d);
  bool registered=false;
  try {
- Must(SetupDiCreateDeviceInfoW(s,"Display",ref g,"Gunmu USB Display",IntPtr.Zero,1,ref d));
+ Must(SetupDiCreateDeviceInfoW(s,"Display",ref g,"INTERTIDAL USB Display",IntPtr.Zero,1,ref d));
  byte[] b=Encoding.Unicode.GetBytes("Root\\MttVDD\0\0");
  Must(SetupDiSetDeviceRegistryPropertyW(s,ref d,1,b,b.Length));
  Must(SetupDiCallClassInstaller(0x19,s,ref d));registered=true;

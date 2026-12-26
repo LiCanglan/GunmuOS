@@ -1,4 +1,4 @@
-/* LITTORAL OS UI adapter. All panel mutations and catalog snapshots run on the UI task. */
+/* INTERTIDAL UI adapter. All panel mutations and catalog snapshots run on the UI task. */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "bsp_disp.h"

@@ -610,7 +610,7 @@ add_executable(epass-rtos.elf
     ${NEXT_UI_SRC}/utils/cacheassets.c
     ${NEXT_UI_SRC}/utils/respath.c
     ${NEXT_UI_SRC}/ui/ui_theme.c
-    ${NEXT_UI_SRC}/ui/font_registry.c
+    port/font_registry21.c
     ${NEXT_UI_SRC}/ui_screens/handoff.c
     ${NEXT_UI_SRC}/ui_screens/styles.c
     ${NEXT_UI_SRC}/ui_screens/screens/screen_common.c

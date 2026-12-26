@@ -16,6 +16,7 @@
 #include "config.h"
 #include "driver/drm_warpper.h"
 #include "icons.h"
+#include "render/mediaplayer.h"
 #include "lvgl.h"
 #include "ui/ipc_helper.h"
 #include "ui_screens/screen_manager.h"
@@ -214,14 +215,20 @@ void ui_warning(warning_type_t type)
 
 void ui_warning_playback(int play_result)
 {
-    (void)play_result;
-    ui_warning(UI_WARNING_ASSET_ERROR);
+    if (!drm_warpper_is_boot_handoff_ready(&g_drm_warpper) || play_result == MP_PLAY_BUSY) return;
+    char detail[96];
+    const char *why = play_result == MP_PLAY_SOURCE_LOST ? "读取中断，请检查存储" :
+                      play_result == MP_PLAY_UNSUPPORTED ? "视频格式不支持" :
+                      play_result == MP_PLAY_LIMIT ? "视频超过播放限制" :
+                      "请重新选择干员";
+    snprintf(detail, sizeof detail, "%s (%d)", why, play_result);
+    ui_warning_custom("干员播放失败", detail, UI_ICON_TRIANGLE_EXCLAMATION, 0U);
 }
 
 void ui_warning_operator_skipped(const char *name, int play_result)
 {
-    (void)name; (void)play_result;
-    ui_warning(UI_WARNING_ASSET_ERROR);
+    (void)name;
+    ui_warning_playback(play_result);
 }
 
 void ui_warning_custom(char *title, char *desc, char *icon, uint32_t color)

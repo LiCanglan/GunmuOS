@@ -1,4 +1,4 @@
-# 哔哩哔哩 1.3 · LX7、LX7P、P9P
+# 潮间带哔哩哔哩 1.3 · LX7、LX7P、P9P
 
 GMA 独立应用，支持直接播放、下载到本地和 USB 网络桥。
 
@@ -8,10 +8,10 @@ GMA 独立应用，支持直接播放、下载到本地和 USB 网络桥。
 
 | 下载 | 大小 |
 |---|---:|
-| [通行证应用及双端网络桥](https://github.com/LiCanglan/LittoralOS/releases/download/bili-1.3/GunmuBili-1.3-LX7.zip) | 17.47 MiB |
-| [Android 网络桥 APK](https://github.com/LiCanglan/LittoralOS/releases/download/bili-1.3/GunmuBridge-1.3.apk) | 0.02 MiB |
-| [Windows 网络桥](https://github.com/LiCanglan/LittoralOS/releases/download/bili-1.3/GunmuBridge-Windows.exe) | 17.68 MiB |
-| [应用及网络桥源码](https://github.com/LiCanglan/LittoralOS/releases/download/bili-1.3/GunmuBili-1.3-Source.zip) | 0.07 MiB |
+| [通行证应用及双端网络桥](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalBili-1.3-LX7.zip) | 17.47 MiB |
+| [Android 网络桥 APK](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalBridge-1.3.apk) | 0.02 MiB |
+| [Windows 网络桥](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalBridge-Windows.exe) | 17.68 MiB |
+| [应用及网络桥源码](https://github.com/LiCanglan/INTERTIDAL/releases/download/intertidal-1/IntertidalBili-1.3-Source.zip) | 0.07 MiB |
 
 [SHA-256 校验清单](SHA256SUMS.txt)
 
@@ -19,6 +19,6 @@ GMA 独立应用，支持直接播放、下载到本地和 USB 网络桥。
 
 [安装、登录与按键](install.md) · [应用](app) · [Windows 中继](windows) · [Android 中继](android)
 
-先解压并构建 LX7 的 HSD 源码，再在 Linux 运行 `python3 app/build.py /路径/LX7`。Windows 使用 Python 3.12 安装 windows/requirements.txt 后，在 windows 目录运行 `python -m PyInstaller --onefile --windowed --name GunmuBridge relay.py`。安卓构建使用 Windows PowerShell 7、JDK、Python 3.12，Android SDK 平台放在 android/tools/android-35，Build Tools 35 放在 android/tools/android-15。在 android 目录运行 build.ps1，本地生成自己的签名。
+先解压并构建 LX7 的 HSD 源码，再在 Linux 运行 `python3 app/build.py /路径/LX7`。Windows 使用 Python 3.12 安装 windows/requirements.txt 后，在 windows 目录运行 `python -m PyInstaller --onefile --windowed --name IntertidalBridge relay.py`。安卓构建使用 Windows PowerShell 7、JDK、Python 3.12，Android SDK 平台放在 android/tools/android-35，Build Tools 35 放在 android/tools/android-15。在 android 目录运行 build.ps1，本地生成自己的签名。
 
 [返回系统目录](../README.md)

@@ -1,6 +1,6 @@
 # LX7P C3 Fast
 
-[完整刷写包](https://github.com/LiCanglan/LittoralOS/releases/download/lx7p-c3-fast-1.1/GunmuOS-7-LX7P-C3-Fast-1.1-Release.zip)
+[完整刷写包](https://github.com/LiCanglan/INTERTIDAL/releases/download/lx7p-c3-fast-1.1/GunmuOS-7-LX7P-C3-Fast-1.1-Release.zip)
 
 LX7P ESP32-C3 Fast 预览版，支持 HSD、BOE、WANG 的内置盘和 TF 版。完整解压后运行 GunmuFlash.exe，先备份数据。全新烧录会清空内置盘，TF 制卡会覆盖目标卡。
 

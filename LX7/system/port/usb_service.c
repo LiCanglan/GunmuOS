@@ -202,6 +202,7 @@ static const char *s_str_cdc[]   = { "\x09\x04", "Rhodes Island", "ArkEPass Shel
 static const char *s_str_ecm[] = { "\x09\x04", "Gunmu", "Gunmu USB Ethernet", "GM-ECM-0001", "02E550000102" };
 static const char *s_str_rndis[] = { "\x09\x04", "Rhodes Island", "ArkEPass RNDIS", "EPASS-RTOS-0003", "RNDIS" };
 static const char *s_str_msc[]   = { "\x09\x04", "Rhodes Island", "ArkEPass Disk",  "EPASS-RTOS-0004", "MSC" };
+static bool s_browser;
 static const char *s_str_epass[] = { "\x09\x04", "Rhodes Island", "Electric Pass",  "EPASS-RTOS-0203", "ePass USB Responder" };
 
 static const uint8_t *dev_desc_cb(uint8_t speed)
@@ -244,7 +245,7 @@ static const char *str_desc_cb(uint8_t speed, uint8_t idx)
         case USB_SVC_MODE_ECM:  return s_str_ecm[idx];
         case USB_SVC_MODE_RNDIS:  return s_str_rndis[idx];
         case USB_SVC_MODE_MSC:    return s_str_msc[idx];
-        case USB_SVC_MODE_EPASS:  return s_str_epass[idx];
+        case USB_SVC_MODE_EPASS:  return idx==3 && s_browser ? "EPASS-WEB-0203" : s_str_epass[idx];
         default:                  return s_str_mtp[idx];
     }
 }
@@ -938,7 +939,7 @@ void usb_service_init(usb_svc_mode_t initial_mode, usb_dirty_notify_fn_t dirty_c
     (void)usb_service_set_mode(initial_mode);
 }
 
-int usb_service_set_mode(usb_svc_mode_t mode)
+static int select_usb(usb_svc_mode_t mode,bool browser)
 {
     if (mode > USB_SVC_MODE_ECM) return -1;
     if (s_mode_mtx) xSemaphoreTake(s_mode_mtx, portMAX_DELAY);
@@ -956,12 +957,19 @@ int usb_service_set_mode(usb_svc_mode_t mode)
         vTaskDelay(pdMS_TO_TICKS(150));
     }
 
+    s_browser=browser;
     start_mode_locked(mode);
 
     if (s_mode_mtx) xSemaphoreGive(s_mode_mtx);
     return 0;
 }
 
+// User-selected WebUSB and temporary network sessions have distinct serials.
+int usb_service_set_mode(usb_svc_mode_t mode){return select_usb(mode,mode==USB_SVC_MODE_EPASS);}
+int usb_service_network(void){
+    if(usb_service_is_transfer_active())return -1;
+    return select_usb(USB_SVC_MODE_EPASS,false);
+}
 usb_svc_mode_t usb_service_get_mode(void) { return s_mode; }
 bool usb_service_is_configured(void) { return s_configured; }
 

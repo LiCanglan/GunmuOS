@@ -9,6 +9,7 @@ import (
 	"hash/crc32"
 
 	"strconv"
+	"strings"
 
 	"syscall"
 	"unsafe"
@@ -233,6 +234,17 @@ type EPMClient struct {
 	consumed  int
 }
 
+func browserPath(path string) bool {
+	return strings.Contains(strings.ToLower(path), "#epass-web-0203#")
+}
+func browserAttached() bool {
+	for _, p := range FindEPMDevicePaths() {
+		if browserPath(p) {
+			return true
+		}
+	}
+	return false
+}
 func OpenEPMClient() (*EPMClient, error) {
 	if err := modWinUSB.Load(); err != nil {
 		return nil, fmt.Errorf("winusb.dll 不可用: %w", err)
@@ -247,6 +259,9 @@ func OpenEPMClient() (*EPMClient, error) {
 
 	var lastErr error
 	for _, p := range paths {
+		if browserPath(p) {
+			continue
+		}
 		pUTF16, err := syscall.UTF16PtrFromString(p)
 		if err != nil {
 			continue

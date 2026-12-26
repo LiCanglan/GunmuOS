@@ -593,7 +593,7 @@ static void cast_build_ui(usb_cast_ctx_t *c)
     lv_obj_set_pos(t, 0, 8);
 
     lv_obj_t *sub = lv_label_create(c->wait_card);
-    lv_label_set_text(sub, "滚木网络   /   USB DISPLAY");
+    lv_label_set_text(sub, "潮间带网络   /   USB DISPLAY");
     lv_obj_set_style_text_font(sub, cast_font_body(13), 0);
     lv_obj_set_style_text_color(sub, lv_color_hex(CAST_TEXT_SEC), 0);
     lv_obj_set_pos(sub, 0, 44);
@@ -601,7 +601,7 @@ static void cast_build_ui(usb_cast_ctx_t *c)
     lv_obj_t *guide = lv_label_create(c->wait_card);
     lv_label_set_text(guide,
         "连接步骤\n"
-        "1. 在电脑上安装并启动滚木网络\n"
+        "1. 在电脑上安装并启动潮间带网络\n"
         "2. 用 USB 数据线连接通行证\n"
         "3. 在电脑上确认允许投屏\n"
         "4. 等待画面自动出现\n\n"
@@ -618,7 +618,7 @@ static void cast_build_ui(usb_cast_ctx_t *c)
     lv_obj_set_pos(guide, 0, 84);
 
     c->wait_status = lv_label_create(c->wait_card);
-    lv_label_set_text(c->wait_status, "等待滚木网络连接");
+    lv_label_set_text(c->wait_status, "等待潮间带网络连接");
     lv_label_set_long_mode(c->wait_status, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(c->wait_status, card_w - 36);
     lv_obj_set_style_text_font(c->wait_status, cast_font_body(13), 0);
@@ -747,7 +747,7 @@ int app_usb_cast_main(void)
                 net_service_get_status(&ns);
                 char sb[128];
                 snprintf(sb, sizeof(sb), "%s", !c->rx_task ? "内存不足，请退出并重试" :
-                    !ns.link_up ? "等待滚木网络连接" :
+                    !ns.link_up ? "等待潮间带网络连接" :
                     ns.peer_ip_str[0]=='X' ? "连接已取消，按 4 退出重试" :
                     ns.peer_ip_str[0]=='Y' ? "已连接，正在接收画面" : "请在电脑上允许投屏");
                 lv_label_set_text(c->wait_status, sb);

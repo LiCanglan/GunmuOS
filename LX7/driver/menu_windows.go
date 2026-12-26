@@ -46,7 +46,7 @@ func menu(hwnd uintptr) {
 	sub("目标帧率 (FPS)", p.FPS, speeds, 200)
 	menuLine(root, 0, 1, "显示来源与分辨率…")
 	menuLine(root, 0x800, 0, "")
-	menuLine(root, 0, 2, "退出滚木网络")
+	menuLine(root, 0, 2, "退出潮间带网络")
 	var pt [2]int32
 	modUser32.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&pt)))
 	menuProc("SetForegroundWindow", hwnd)

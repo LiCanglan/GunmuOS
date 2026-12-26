@@ -126,7 +126,7 @@ bad:
 static void net_title(void){
     box(0,0,360,640,0x0d151e);
     box(20,34,35,4,0x55e6dd);
-    text(20,55,344,"GUNMU   /   NETWORK",0x55e6dd,1);
+    text(20,55,344,"INTERTIDAL /   NETWORK",0x55e6dd,1);
     text(20,101,344,"选择联网方式",0xffffff,1);
 }
 static int select_network(void){

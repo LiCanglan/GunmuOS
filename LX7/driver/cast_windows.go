@@ -493,7 +493,7 @@ func (c *CastService) Start(conn net.Conn, onUpdate func(), onLog func(string)) 
 	c.running = true
 	c.stopCh = make(chan struct{})
 	stopCh := c.stopCh
-	c.status = "正在建立滚木 USB 连接"
+	c.status = "正在建立潮间带 USB 连接"
 	c.fps = 0
 	c.kbps = 0
 	c.frames = 0
@@ -643,7 +643,7 @@ func (c *CastService) runTileLoop(conn net.Conn, stopCh chan struct{}, onUpdate 
 	landscape := c.cfg.Landscape
 	fpsTarget := c.cfg.TargetFPS
 	c.modeStr = "内置 RLE565 增量瓦片 (零依赖)"
-	c.status = "正在推流 -> 滚木网络（内置 RLE565 引擎）"
+	c.status = "正在推流 -> 潮间带网络（内置 RLE565 引擎）"
 	c.mu.Unlock()
 	if onLog != nil {
 		onLog("[投屏] 已连接设备，使用内置零依赖 RLE565 增量瓦片引擎推流。")
@@ -859,7 +859,7 @@ func (c *CastService) runMFH264Loop(conn net.Conn, stopCh chan struct{}, onUpdat
 
 	c.mu.Lock()
 	c.modeStr = fmt.Sprintf("Windows 内置 H.264 → Cedrus 硬解 (%dx%d)", capW, capH)
-	c.status = fmt.Sprintf("推流中 -> 滚木网络（内置 H.264 零依赖 %dFPS）", fpsTarget)
+	c.status = fmt.Sprintf("推流中 -> 潮间带网络（内置 H.264 零依赖 %dFPS）", fpsTarget)
 	c.mu.Unlock()
 	if onLog != nil {
 		onLog(fmt.Sprintf("[投屏] 已启用 Windows 内置 Media Foundation H.264 引擎 (%dx%d @ %dfps %dkbps，免 ffmpeg)", capW, capH, fpsTarget, bitrateK))
@@ -1028,7 +1028,7 @@ func (c *CastService) runH264Loop(conn net.Conn, ffmpegPath string, stopCh chan 
 
 	c.mu.Lock()
 	c.modeStr = fmt.Sprintf("H.264 Cedrus 硬解 (%dx%d @ %dfps)", capW, capH, fpsTarget)
-	c.status = "正在推流 -> 滚木网络（H.264 低延迟硬解模式）"
+	c.status = "正在推流 -> 潮间带网络（H.264 低延迟硬解模式）"
 	c.mu.Unlock()
 	if onLog != nil {
 		onLog(fmt.Sprintf("[投屏] 已启用 H.264 低延迟硬件解码推流：%dx%d @ %dfps %dkbps", capW, capH, fpsTarget, bitrateK))

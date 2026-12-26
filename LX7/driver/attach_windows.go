@@ -98,7 +98,7 @@ func switchScreen(on bool) error {
 		if !on {
 			return nil
 		}
-		return fmt.Errorf("未安装滚木虚拟屏")
+		return fmt.Errorf("未安装潮间带虚拟屏")
 	}
 	name := syscall.UTF16ToString(d.Name[:])
 	if (d.Flags&1 != 0) == on {

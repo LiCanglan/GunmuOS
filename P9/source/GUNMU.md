@@ -1,8 +1,8 @@
-# 临海 OS 7 P9 独立移植
+# 潮间带 7 P9 独立移植
 
 目标为嘉立创 0.3.1，老王 WANG、瀚彩 HSD 或京东方 BOE 的 360×640 屏，F1C100S 和 F1C200S。板载迁移包只认 128 MiB 的 W25N01GV。
 
-本工程从 Rafael-Ikaros/ArkEpass-RTOS v1.0.1 的 9c98b543b11313afb3b93773f07b4eb0311b650f 开始，集成临海 OS 实机渲染、字体图集、主题和功能。第三方依赖已经随源码放入 third_party，固定版本见 validation/deps.json。README.md 和 CHANGELOG.md 是上游资料，功能和刷写说明以本文件、validation 中的三份说明和本次包内说明为准。本次烧录使用 基于上游修改编译的 ArkEPass-Flasher.exe。请以包内 README.txt 为准。请保留所有原作者和依赖声明，发布前自行核对授权范围。
+本工程从 Rafael-Ikaros/ArkEpass-RTOS v1.0.1 的 9c98b543b11313afb3b93773f07b4eb0311b650f 开始，集成潮间带 实机渲染、字体图集、主题和功能。第三方依赖已经随源码放入 third_party，固定版本见 validation/deps.json。README.md 和 CHANGELOG.md 是上游资料，功能和刷写说明以本文件、validation 中的三份说明和本次包内说明为准。本次烧录使用 基于上游修改编译的 ArkEPass-Flasher.exe。请以包内 README.txt 为准。请保留所有原作者和依赖声明，发布前自行核对授权范围。
 
 ## 构建
 
@@ -13,7 +13,7 @@
 - spl/spl_main.c 和 spl/spl_dram.c 负责启动、DDR 探测、加载及校验。主程序从 0x80008000 执行。启动器传递带校验的内存配置，arch/arm926/mmu.c、syscalls.c 和 bsp/suniv/bsp_dma_pool.c 应用相同边界。低 22 或 48 MiB 还包含代码、静态数据和栈，余下的连续 10 或 16 MiB 留给 DMA。恢复程序使用单独的 32 MiB 安全布局。
 - bsp/suniv/bsp_cedrus.c、bsp_disp.c、port/mediaplayer_rtos.c 负责硬解、显示和视频校准。省电模式按时间限制送显，参考帧仍须解码。15 Hz 目标不等同于硬解耗电减半。
 - port/bootctrl.c、port/ota_updater.c、bootloader/bl_main.c 管理两份启动记录、回读、试启动、恢复。正常 OTA 写入另一槽，最多试启动 3 次。试启动使用 16 秒看门狗，在存储、媒体及界面各阶段刷新，进入 UI 后最少观察 5 秒。要求板载文件系统已挂载、面板初始化成功、事件循环在运行。使用非回退干员时还要求至少 4 帧提交到显示队列。损坏素材可能阻止确认。CRC 不提供来源认证，写入前请核对可信来源和发布哈希。
-- gm/panel.c 和 gm/art.bin 来自原有临海 OS 实机界面和预生成图集。gm/platform.c 对接按键队列、目录、全局设置、动画与显示层。gm/game_ports.c 接入四款游戏。文件管理、维护和部分应用通过 RTOS 页面衔接。Linux 应用需单独移植。
+- gm/panel.c 和 gm/art.bin 来自原有潮间带 实机界面和预生成图集。gm/platform.c 对接按键队列、目录、全局设置、动画与显示层。gm/game_ports.c 接入四款游戏。文件管理、维护和部分应用通过 RTOS 页面衔接。Linux 应用需单独移植。
 - gm/power.c 在空闲钩子等待中断，include/gm_policy.h 按空闲采样、用户输入和传输状态调整 CPU 目标。目标频率为 600、480、336 MHz。未改变供电电压。0.3.1 关机熄屏之后需要实体开关断电。
 - GM_SD_ONLY 在 SPL 排除板载路径，在共用 SPI-NAND 驱动禁用探测和解除只读，试用版不会升级板载槽。TF 镜像前 12 MiB 保留启动段。挂载不会自动格式化或扩容。手动格式化仍会删除数据分区文件。
 
@@ -28,7 +28,7 @@ gm/gallery.c 替代上游扩列图页面。gm/panel.c 用原有 RGB565 缓冲和
 ## P8 网页应用
 
 从网页应用商店安装后，打开「主菜单 → 应用」。系统维护固定在首位，新增应用紧随其后。安装和删除不需要重启。系统会在开机及传输结束后检查内置盘、TF 卡的 app 和 apps 目录，最多收录 32 项。可通过串口 app list 查看安装目录。
-“仅限 Linux”表示设备已识别该包，但 RTOS 无法执行它的 Linux 程序或启动脚本。按确认查看提示，返回键取消提示。“打开内置版”表示系统根据应用标识打开对应的临海 OS 内置功能，网页上传的程序保留在磁盘。支持直接启动 MicroPython 脚本（.py 或兼容的 .mpy，最大 256 KiB）。请只运行来源可信的脚本。
+“仅限 Linux”表示设备已识别该包，但 RTOS 无法执行它的 Linux 程序或启动脚本。按确认查看提示，返回键取消提示。“打开内置版”表示系统根据应用标识打开对应的潮间带 内置功能，网页上传的程序保留在磁盘。支持直接启动 MicroPython 脚本（.py 或兼容的 .mpy，最大 256 KiB）。请只运行来源可信的脚本。
 
 port/mpy_app_host.c 优先解析 appconfig.json，同时接受 app.json、main.py 和 main.mpy。入口可用 executable 或 executable.file 指定。清单上限 8 KiB，嵌套最多 16 层。仅声明 360x640 或未指定屏幕限制的应用有机会启动。port/usb_service.c 接收 epassctl app reload_list 后通知 UI 任务，port/ui_host.c 合并事件并在传输结束后刷新。普通拷贝使用 600 ms 静默期。gm/platform.c 按稳定入口保留选中项。validation/web_apps_test.py 使用 ARM 程序处理模拟 USB 数据包及两种扇区大小的内存盘。测试不会连接 USB 设备。
 

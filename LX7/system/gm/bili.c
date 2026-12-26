@@ -50,7 +50,7 @@ int gm_bili(void){
     stage=front+360*640;
     usb_svc_mode_t was=usb_service_get_mode();
     bili_wait(front,0);show(front);
-    if(was!=USB_SVC_MODE_EPASS&&usb_service_set_mode(USB_SVC_MODE_EPASS)){
+    if(usb_service_network()){
         bsp_disp_layer_enable(DRM_WARPPER_LAYER_UI,false);bsp_disp_commit();return -1;
     }
     cursor=(Cursor){0};count=0;ready=0;last=0;active=1;
@@ -90,7 +90,7 @@ int gm_bili(void){
     }
     taskENTER_CRITICAL();active=0;taskEXIT_CRITICAL();
     while(busy)vTaskDelay(1);
-    if(was!=USB_SVC_MODE_EPASS)usb_service_set_mode(was);
+    usb_service_set_mode(was);
     bsp_disp_layer_enable(DRM_WARPPER_LAYER_UI,false);bsp_disp_commit();
     for(int i=0;i<65&&bsp_lradc_poll_key(vfs_get_syscfg()->board_rev)!=EPASS_KEY_NONE;i++)vTaskDelay(pdMS_TO_TICKS(12)+1);
     return 0;

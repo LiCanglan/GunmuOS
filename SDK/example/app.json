@@ -1,6 +1,6 @@
 {
-  "slug": "HelloGunmu",
-  "name": "滚木计数器",
+  "slug": "HelloIntertidal",
+  "name": "潮间带计数器",
   "description": "1 减少，2 增加，3 清零，4 返回",
   "uuid": "b35f7078-c51d-4342-8141-d84538d8fbfd",
   "version": "1.0.0"

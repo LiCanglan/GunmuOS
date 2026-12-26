@@ -137,7 +137,7 @@ func (s *plugins) poll(frame []byte) ([]byte, error) {
 				}
 				if tries == 11 || !s.extended {
 					s.denied = true
-					setStatus("未找到滚木扩展屏")
+					setStatus("未找到潮间带扩展屏")
 					break
 				}
 				time.Sleep(75 * time.Millisecond)

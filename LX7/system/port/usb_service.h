@@ -22,6 +22,7 @@ typedef enum {
 typedef void (*usb_dirty_notify_fn_t)(void);
 
 void usb_service_init(usb_svc_mode_t initial_mode, usb_dirty_notify_fn_t dirty_cb);
+int usb_service_network(void);
 int  usb_service_set_mode(usb_svc_mode_t mode);
 usb_svc_mode_t usb_service_get_mode(void);
 const char *usb_service_mode_name(usb_svc_mode_t mode);

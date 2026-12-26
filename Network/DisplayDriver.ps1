@@ -39,7 +39,7 @@ if(Test-Path -LiteralPath $dest){
  New-Item -ItemType Directory -Path $dest|Out-Null
  foreach($n in $h.Keys){Copy-Item -LiteralPath (Join-Path $src $n) -Destination $dest}
  Confirm-DisplayFiles $dest
- Set-Content (Join-Path $dest 'Gunmu.managed') 'Gunmu Net'
+ Set-Content (Join-Path $dest 'Gunmu.managed') 'INTERTIDAL Net'
 }
 $xml.Save((Join-Path $dest 'vdd_settings.xml'))
 $result=[GunmuDev]::Add((Join-Path $dest 'MttVDD.inf'))
@@ -48,6 +48,6 @@ if($result.Contains('restart')){throw 'Restart required. No automatic restart.'}
 }catch{
  if($Action -eq 'Check'){throw}
  Add-Type -AssemblyName System.Windows.Forms
- [Windows.Forms.MessageBox]::Show($_.Exception.Message,'Gunmu Display')|Out-Null
+ [Windows.Forms.MessageBox]::Show($_.Exception.Message,'INTERTIDAL Display')|Out-Null
  exit 1
 }
